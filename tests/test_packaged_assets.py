@@ -52,8 +52,8 @@ def test_packaged_seismic_assets_cover_exactly_regions_1_through_50() -> None:
 def test_known_germany_reference_result() -> None:
     """The historical geographical result remains unchanged and has seismic parent 36."""
 
-    assert feregion.lookup_number(12.0, 48.0) == 543
-    assert feregion.lookup_region(12.0, 48.0).name == "GERMANY"
+    assert feregion.lookup_geographic_number(12.0, 48.0) == 543
+    assert feregion.lookup_geographic_region(12.0, 48.0).name == "GERMANY"
     assert feregion.lookup_seismic_number(12.0, 48.0) == 36
     assert feregion.lookup_seismic_region(12.0, 48.0).name == "Northwestern Europe"
 
@@ -61,7 +61,7 @@ def test_known_germany_reference_result() -> None:
 def test_packaged_names_follow_declared_sources() -> None:
     """Geographical and seismic packaged names retain their declared source spellings."""
 
-    assert feregion.number_to_name(4) == "KOMANDORSKIYE OSTROVA REGION"
+    assert feregion.geographic_number_to_name(4) == "KOMANDORSKIYE OSTROVA REGION"
     assert feregion.seismic_number_to_name(1) == "Alaska - Aleutian Arc"
 
 

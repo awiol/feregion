@@ -41,6 +41,16 @@ create a local dependency solution for inspection, but that state is not normal
 repository verification evidence. The repository uses `uv` directly and does
 not use a Makefile.
 
+## Choosing an API and 0.7 compatibility
+
+Choose the interface that matches the coordinate representation already held
+and the desired geographical or seismic result. The matrix and split-vector
+interfaces are both canonical; do not reshape input solely to select one.
+Historical generic geographical function/method aliases and `Region` are
+still supported in 0.7, but now issue `DeprecationWarning` and should be
+replaced by their explicit geographical names. The full migration table is in
+[the user guide](docs/user-guide.md#07-migration-historical-geographical-names).
+
 ## Python API
 
 Prefer the explicit geographical and seismic interfaces in new code:

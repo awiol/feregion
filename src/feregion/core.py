@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import operator
+import warnings
 from dataclasses import dataclass, field
 from typing import Any, SupportsInt, TypeAlias, cast
 
@@ -19,7 +20,7 @@ from .exceptions import (
     RegionNumberError,
     SeismicDataUnavailableError,
 )
-from .types import GeographicRegion, Region, SeismicRegion
+from .types import GeographicRegion, SeismicRegion
 
 GeographicNumberArray = npt.NDArray[np.uint16]
 SeismicNumberArray = npt.NDArray[np.uint8]
@@ -169,8 +170,14 @@ class FlinnEngdahlLookup:
         return int(self.table[quadrant, absolute_latitude, absolute_longitude])
 
     def lookup_number(self, longitude: ScalarCoordinate, latitude: ScalarCoordinate) -> int:
-        """Compatibility alias for :meth:`lookup_geographic_number`."""
+        """Deprecated geographical alias; use :meth:`lookup_geographic_number`."""
 
+        warnings.warn(
+            "FlinnEngdahlLookup.lookup_number() is deprecated; use "
+            "FlinnEngdahlLookup.lookup_geographic_number() instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return self.lookup_geographic_number(longitude, latitude)
 
     def lookup_geographic_region(
@@ -194,9 +201,17 @@ class FlinnEngdahlLookup:
         number = self.lookup_geographic_number(longitude, latitude)
         return GeographicRegion(number=number, name=self.geographic_number_to_name(number))
 
-    def lookup_region(self, longitude: ScalarCoordinate, latitude: ScalarCoordinate) -> Region:
-        """Compatibility alias for :meth:`lookup_geographic_region`."""
+    def lookup_region(
+        self, longitude: ScalarCoordinate, latitude: ScalarCoordinate
+    ) -> GeographicRegion:
+        """Deprecated geographical alias; use :meth:`lookup_geographic_region`."""
 
+        warnings.warn(
+            "FlinnEngdahlLookup.lookup_region() is deprecated; use "
+            "FlinnEngdahlLookup.lookup_geographic_region() instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return self.lookup_geographic_region(longitude, latitude)
 
     def lookup_geographic_numbers(self, coordinates: npt.ArrayLike) -> GeographicNumberArray:
@@ -271,8 +286,14 @@ class FlinnEngdahlLookup:
         return self._lookup_validated(longitude_array, latitude_array)
 
     def lookup_numbers(self, coordinates: npt.ArrayLike) -> GeographicNumberArray:
-        """Compatibility alias for :meth:`lookup_geographic_numbers`."""
+        """Deprecated geographical alias; use :meth:`lookup_geographic_numbers`."""
 
+        warnings.warn(
+            "FlinnEngdahlLookup.lookup_numbers() is deprecated; use "
+            "FlinnEngdahlLookup.lookup_geographic_numbers() instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return self.lookup_geographic_numbers(coordinates)
 
     def geographic_number_to_name(self, number: int) -> str:
@@ -297,8 +318,14 @@ class FlinnEngdahlLookup:
         return str(self.names[index])
 
     def number_to_name(self, number: int) -> str:
-        """Compatibility alias for :meth:`geographic_number_to_name`."""
+        """Deprecated geographical alias; use :meth:`geographic_number_to_name`."""
 
+        warnings.warn(
+            "FlinnEngdahlLookup.number_to_name() is deprecated; use "
+            "FlinnEngdahlLookup.geographic_number_to_name() instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return self.geographic_number_to_name(number)
 
     def geographic_numbers_to_names(self, numbers: npt.ArrayLike) -> npt.NDArray[np.str_]:
@@ -325,8 +352,14 @@ class FlinnEngdahlLookup:
         )
 
     def numbers_to_names(self, numbers: npt.ArrayLike) -> npt.NDArray[np.str_]:
-        """Compatibility alias for :meth:`geographic_numbers_to_names`."""
+        """Deprecated geographical alias; use :meth:`geographic_numbers_to_names`."""
 
+        warnings.warn(
+            "FlinnEngdahlLookup.numbers_to_names() is deprecated; use "
+            "FlinnEngdahlLookup.geographic_numbers_to_names() instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return self.geographic_numbers_to_names(numbers)
 
     def geographic_to_seismic_number(self, number: int) -> int:

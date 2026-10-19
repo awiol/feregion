@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0a2 — 2026-10-19
+
+- Address the isolated 0.7.0a1 d002 review's `ISR-F002` predicted static-quality failures with bounded import-order, line-wrap, and spacing corrections; preserve every deprecation message, warning condition, public API, and FE lookup behavior. The pinned Ruff result remains unverified where the tool cannot be installed.
+- Keep `ISR-F001` as an explicit promotion-evidence gate, not a fabricated runtime defect or completed verification. The full hosted Python 3.11–3.14, locked/static, minimum-dependency, scientific-oracle, and performance evidence must be obtained from the exact successor candidate before promotion.
+- Retain the interpreter-dependent `Region` import-frame implementation pending actual cross-runtime evidence rather than redesigning it solely from the review concern.
+
+## 0.7.0a1 — 2026-10-19
+
+- Begin Tranche-A deprecation, without removal, of five geographical compatibility functions, five corresponding `FlinnEngdahlLookup` methods and the `Region` class alias, with migration warnings and preserved scientific/validation semantics.
+- Preserve explicit geographical/seismic scalar, NumPy matrix and split-vector, identifier/name and hierarchy conversions, pandas, CLI, GeoJSON, custom-engine semantics and all FE data.
+- Update the existing task-oriented user guide, README and cumulative What's New; record `DEC-079`, release requirements/design/QA/traceability and warning/import/identity regression coverage.
+- Keep the ASV benchmark authority, GeoJSON custom-engine interface, and `get_default_lookup()` unchanged.
+
 ## 0.6.0b2 — 2026-10-17
 
 - Issue a distinct successor beta identity from the accepted `0.6.0b1` source state after isolated review found that the original b1 delivery's retained sdist had been built one byte-state before the final authoritative source archive. The prior b1 source, original b1 delivery, and later b1 packaging-evidence repair remain distinct historical identities and are not redefined by this release.

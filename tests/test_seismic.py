@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 import feregion
 from feregion import FlinnEngdahlLookup
@@ -10,6 +11,7 @@ from feregion.exceptions import DataFileError, RegionNumberError, SeismicDataUna
 from tests.helpers import raises_exact
 
 
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
 def test_explicit_geographic_aliases_preserve_existing_result() -> None:
     """Canonical geographical names and compatibility names resolve identically."""
 
@@ -17,6 +19,7 @@ def test_explicit_geographic_aliases_preserve_existing_result() -> None:
     assert feregion.geographic_number_to_name(543) == feregion.number_to_name(543)
 
 
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
 def test_geographic_region_type_is_canonical_and_region_is_compatibility_alias() -> None:
     """The old Region type remains the geographical type without a migration burden."""
 

@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import sys
+import warnings
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 import numpy.typing as npt
 
 from ._default import get_default_lookup
 from .core import FlinnEngdahlLookup, ScalarCoordinate
-from .types import GeographicRegion, Region, SeismicRegion
+from .types import GeographicRegion, SeismicRegion
 
-__version__ = "0.6.0b2"
+if TYPE_CHECKING:
+    Region = GeographicRegion
+
+__version__ = "0.7.0a2"
 
 
 def lookup_geographic_number(longitude: ScalarCoordinate, latitude: ScalarCoordinate) -> int:
@@ -296,36 +303,92 @@ def seismic_numbers_to_names(numbers: npt.ArrayLike) -> npt.NDArray[np.str_]:
     return get_default_lookup().seismic_numbers_to_names(numbers)
 
 
-# Compatibility surface from the 0.1 contract. These names continue to mean
-# geographical regions. No deprecation is planned for this compatibility surface.
+# Deprecated compatibility surface from the 0.1 contract. These names remain
+# geographical operations throughout 0.7, with one caller-site warning per call.
 def lookup_number(longitude: ScalarCoordinate, latitude: ScalarCoordinate) -> int:
-    """Compatibility alias for :func:`lookup_geographic_number`."""
+    """Deprecated geographical alias; use :func:`lookup_geographic_number`."""
 
+    warnings.warn(
+        "feregion.lookup_number() is deprecated; use feregion.lookup_geographic_number() instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     return lookup_geographic_number(longitude, latitude)
 
 
-def lookup_region(longitude: ScalarCoordinate, latitude: ScalarCoordinate) -> Region:
-    """Compatibility alias for :func:`lookup_geographic_region`."""
+def lookup_region(longitude: ScalarCoordinate, latitude: ScalarCoordinate) -> GeographicRegion:
+    """Deprecated geographical alias; use :func:`lookup_geographic_region`."""
 
+    warnings.warn(
+        "feregion.lookup_region() is deprecated; use feregion.lookup_geographic_region() instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     return lookup_geographic_region(longitude, latitude)
 
 
 def lookup_numbers(coordinates: npt.ArrayLike) -> npt.NDArray[np.uint16]:
-    """Compatibility alias for :func:`lookup_geographic_numbers`."""
+    """Deprecated geographical alias; use :func:`lookup_geographic_numbers`."""
 
+    warnings.warn(
+        "feregion.lookup_numbers() is deprecated; use "
+        "feregion.lookup_geographic_numbers() instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     return lookup_geographic_numbers(coordinates)
 
 
 def number_to_name(number: int) -> str:
-    """Compatibility alias for :func:`geographic_number_to_name`."""
+    """Deprecated geographical alias; use :func:`geographic_number_to_name`."""
 
+    warnings.warn(
+        "feregion.number_to_name() is deprecated; use "
+        "feregion.geographic_number_to_name() instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     return geographic_number_to_name(number)
 
 
 def numbers_to_names(numbers: npt.ArrayLike) -> npt.NDArray[np.str_]:
-    """Compatibility alias for :func:`geographic_numbers_to_names`."""
+    """Deprecated geographical alias; use :func:`geographic_numbers_to_names`."""
 
+    warnings.warn(
+        "feregion.numbers_to_names() is deprecated; use "
+        "feregion.geographic_numbers_to_names() instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     return geographic_numbers_to_names(numbers)
+
+
+def __getattr__(name: str) -> Any:
+    """Keep the historical ``Region`` import with a deprecation signal.
+
+    ``Region`` is the identical ``GeographicRegion`` class at runtime; no proxy,
+    subclass or altered constructor is introduced. Static type checkers see the
+    alias inside ``TYPE_CHECKING``.
+    """
+    if name == "Region":
+        # ``from feregion import Region`` performs an importlib presence check
+        # followed by the user-visible attribute read. Warn for the latter only.
+        caller = sys._getframe(1).f_code
+        if caller.co_name != "_handle_fromlist" or not caller.co_filename.startswith(
+            "<frozen importlib."
+        ):
+            warnings.warn(
+                "feregion.Region is deprecated; use feregion.GeographicRegion instead.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+        return GeographicRegion
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    """Keep the deprecated ``Region`` spelling discoverable to callers."""
+    return sorted(set(globals()) | {"Region"})
 
 
 __all__ = [

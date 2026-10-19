@@ -24,4 +24,4 @@ def test_lookup_numbers_rejects_non_finite_coordinate(
     """Every non-finite coordinate class raises exactly CoordinateValueError."""
 
     with raises_exact(CoordinateValueError):
-        lookup.lookup_numbers(coordinates)
+        lookup.lookup_geographic_numbers(coordinates)

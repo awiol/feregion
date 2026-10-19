@@ -28,15 +28,15 @@ def test_engine_behavior_is_stable_after_caller_mutates_source_arrays(
     """An engine keeps the construction-time mapping after source arrays change."""
 
     engine = FlinnEngdahlLookup(synthetic_table, synthetic_names)
-    before_number = engine.lookup_number(12, 48)
-    before_name = engine.number_to_name(before_number)
+    before_number = engine.lookup_geographic_number(12, 48)
+    before_name = engine.geographic_number_to_name(before_number)
 
     synthetic_table.fill(1 if before_number != 1 else 2)
     synthetic_names[:] = "CHANGED"
     synthetic_names[0] = ""
 
-    assert engine.lookup_number(12, 48) == before_number
-    assert engine.number_to_name(before_number) == before_name
+    assert engine.lookup_geographic_number(12, 48) == before_number
+    assert engine.geographic_number_to_name(before_number) == before_name
 
 
 @pytest.mark.parametrize(

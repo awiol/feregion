@@ -55,7 +55,7 @@ def test_dense_lookup_matches_independent_source_scan_on_complete_integer_grid()
         dtype=np.uint16,
         count=coordinates.shape[0],
     )
-    actual = engine.lookup_numbers(coordinates)
+    actual = engine.lookup_geographic_numbers(coordinates)
     np.testing.assert_array_equal(actual, expected)
 
 
@@ -73,7 +73,7 @@ def test_dense_lookup_matches_independent_source_scan_for_seeded_fractional_samp
         dtype=np.uint16,
         count=coordinates.shape[0],
     )
-    np.testing.assert_array_equal(engine.lookup_numbers(coordinates), expected)
+    np.testing.assert_array_equal(engine.lookup_geographic_numbers(coordinates), expected)
 
 
 def test_scalar_lookup_matches_independent_source_scan_for_seeded_fractional_sample() -> None:
@@ -87,4 +87,6 @@ def test_scalar_lookup_matches_independent_source_scan_for_seeded_fractional_sam
     coordinates = np.column_stack((rng.uniform(-180, 180, 5_000), rng.uniform(-90, 90, 5_000)))
 
     for longitude, latitude in coordinates:
-        assert engine.lookup_number(longitude, latitude) == reference.number(longitude, latitude)
+        assert engine.lookup_geographic_number(longitude, latitude) == reference.number(
+            longitude, latitude
+        )

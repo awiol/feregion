@@ -24,7 +24,7 @@ def test_lookup_numbers_rejects_non_two_column_shape(
     """Inputs outside the exact (n, 2) contract raise CoordinateShapeError."""
 
     with raises_exact(CoordinateShapeError):
-        lookup.lookup_numbers(coordinates)
+        lookup.lookup_geographic_numbers(coordinates)
 
 
 def test_lookup_numbers_rejects_ragged_sequence_as_shape_error(
@@ -33,4 +33,4 @@ def test_lookup_numbers_rejects_ragged_sequence_as_shape_error(
     """A ragged sequence cannot form the required rectangular coordinate array."""
 
     with raises_exact(CoordinateShapeError):
-        lookup.lookup_numbers([[1.0, 2.0], [3.0]])
+        lookup.lookup_geographic_numbers([[1.0, 2.0], [3.0]])

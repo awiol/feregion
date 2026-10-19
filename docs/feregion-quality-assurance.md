@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Current beta quality contract |
-| Current target | `0.6.0` additive split-vector public interface; matrix contract retained |
+| Status | Current alpha quality contract |
+| Current target | `0.7.0` compatibility-name deprecation introduction; canonical 0.6 matrix/split contracts retained |
 
 The ASV-derived path is the primary benchmark authority; the 0.4 migration is closed.
 
@@ -114,3 +114,16 @@ Release-specific unavailable checks, local environment limits, skips, and
 dependency-resolution failures belong in delivery or CI evidence. This
 maintained document defines the required gates; it must not claim that a gate
 passed merely because the repository contains its configuration.
+
+
+## 0.7 deprecation release gate
+
+Before classifying 0.7 implementation as complete, verify ten caller-site
+callable warnings and both `Region` import locations, identity and typing;
+confirm old results and exception classes match canonical operations; run
+existing source-oracle, boundary, pandas, CLI and GeoJSON regressions, supported
+Python 3.11–3.14 and declared dependency cases, Ruff/strict mypy and normal
+build/install checks. Retain explicit evidence of suppressed warnings and
+warnings-as-errors. Exclude alias-call benchmark series because the delegate
+shares the canonical operation. A successful local compatibility suite does
+not establish full supported-runtime or release verification.

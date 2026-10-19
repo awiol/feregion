@@ -5,7 +5,7 @@ import pytest
 
 from feregion.core import FlinnEngdahlLookup
 from feregion.exceptions import CoordinateRangeError, CoordinateTypeError, CoordinateValueError
-from feregion.types import Region
+from feregion.types import GeographicRegion
 from tests.conftest import synthetic_region_number
 from tests.helpers import raises_exact
 
@@ -13,7 +13,7 @@ from tests.helpers import raises_exact
 def test_lookup_number_returns_python_int(lookup: FlinnEngdahlLookup) -> None:
     """Scalar lookup returns a Python integer rather than a NumPy scalar."""
 
-    result = lookup.lookup_number(12.0, 48.0)
+    result = lookup.lookup_geographic_number(12.0, 48.0)
     assert type(result) is int
     assert result == synthetic_region_number(0, 48, 12)
 
@@ -22,8 +22,8 @@ def test_lookup_region_returns_slotted_region_value(lookup: FlinnEngdahlLookup) 
     """Scalar region lookup combines the number with its direct name mapping."""
 
     number = synthetic_region_number(0, 48, 12)
-    result = lookup.lookup_region(12.0, 48.0)
-    assert result == Region(number=number, name=f"REGION_{number}")
+    result = lookup.lookup_geographic_region(12.0, 48.0)
+    assert result == GeographicRegion(number=number, name=f"REGION_{number}")
 
 
 @pytest.mark.parametrize(
@@ -42,7 +42,7 @@ def test_lookup_number_rejects_non_real_scalar_type(
     """Scalar input rejects textual, Boolean, and absent values without coercion."""
 
     with raises_exact(CoordinateTypeError):
-        lookup.lookup_number(longitude, latitude)  # type: ignore[arg-type]
+        lookup.lookup_geographic_number(longitude, latitude)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(
@@ -59,7 +59,7 @@ def test_lookup_number_rejects_non_finite_scalar(
     """A non-finite scalar raises exactly CoordinateValueError."""
 
     with raises_exact(CoordinateValueError):
-        lookup.lookup_number(longitude, latitude)
+        lookup.lookup_geographic_number(longitude, latitude)
 
 
 @pytest.mark.parametrize(
@@ -77,13 +77,13 @@ def test_lookup_number_rejects_out_of_range_scalar(
     """A finite scalar outside the Earth coordinate range raises CoordinateRangeError."""
 
     with raises_exact(CoordinateRangeError):
-        lookup.lookup_number(longitude, latitude)
+        lookup.lookup_geographic_number(longitude, latitude)
 
 
 def test_lookup_number_accepts_numpy_real_scalars(lookup: FlinnEngdahlLookup) -> None:
     """NumPy integer and floating scalar values are supported scalar inputs."""
 
-    result = lookup.lookup_number(np.int16(12), np.float32(48.5))
+    result = lookup.lookup_geographic_number(np.int16(12), np.float32(48.5))
     assert result == synthetic_region_number(0, 48, 12)
 
 
@@ -98,4 +98,4 @@ def test_lookup_number_classifies_wide_finite_longdouble_as_out_of_range(
     assert np.isfinite(longitude)
 
     with raises_exact(CoordinateRangeError):
-        lookup.lookup_number(longitude, np.longdouble(0.0))
+        lookup.lookup_geographic_number(longitude, np.longdouble(0.0))

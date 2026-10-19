@@ -101,7 +101,7 @@ region number from one longitude and latitude.
 **REQ-API-002** — The package must provide a scalar function that returns a
 `Region` value with the region number and name.
 
-**REQ-API-003** — `Region` must be immutable and slotted.
+**REQ-API-003** — The region-result class exposed by the historical `Region` alias must be immutable and slotted.
 
 **REQ-API-004** — The package must provide scalar region-number-to-name
 functions. Geographical name lookup must accept only identifiers that are
@@ -110,7 +110,8 @@ or retired geographical identifier must not make that identifier valid.
 
 **REQ-API-005** — Scalar coordinate lookup must preserve the same coordinate
 validation and FE mapping semantics as batch lookup. Scalar lookup is a
-convenience interface. Batch lookup is the performance-oriented interface.
+convenience interface. Matrix and split-vector batch interfaces are canonical
+for their respective natural input representations.
 
 **REQ-API-006** — Explicit `FlinnEngdahlLookup` construction must take
 ownership of the supplied table and packaged-region-name data. Later mutation
@@ -392,3 +393,21 @@ populated.
 cross-level child enumeration. GeoJSON-specific reconstruction of active
 membership from nonzero names or crosswalk slots must not create identifiers
 that the engine rejects as inactive.
+
+
+## 0.7 compatibility deprecation
+
+**REQ-API-009** — Through 0.7 the five historical geographical root aliases
+`lookup_number`, `lookup_region`, `lookup_numbers`, `number_to_name` and
+`numbers_to_names`, and the five same-named `FlinnEngdahlLookup` methods,
+must remain callable. Each call must emit one actionable `DeprecationWarning`
+at its external caller and delegate to the corresponding explicit geographic
+operation with identical normal and invalid-input semantics (apart from the
+warning). The warning may be filtered normally. No removal date is declared.
+
+**REQ-API-010** — `Region` must remain importable from `feregion` and
+`feregion.types` and resolve to the exact `GeographicRegion` class, including
+runtime identity, dataclass, construction, pickling and supported typing.
+Legacy name access/import must provide a deprecation signal recommending
+`GeographicRegion`, without warning on canonical class access or replacing the
+class with a proxy. This requirement does not introduce a new result type.

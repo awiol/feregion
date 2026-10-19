@@ -25,7 +25,39 @@ practical context, examples, and upgrade guidance without silently creating a ne
 - Performance figures are retained only with their original scope. A single-host diagnostic
   is not converted here into a universal speed guarantee.
 
-The current minor line is `0.6`.
+The current minor line is `0.7`.
+
+## 0.7 — Explicit naming and compatibility deprecations
+
+0.7 introduces suppressible `DeprecationWarning` for the five historical
+geographical function aliases (`lookup_number`, `lookup_region`,
+`lookup_numbers`, `number_to_name`, `numbers_to_names`), their matching
+`FlinnEngdahlLookup` methods and the `Region` class alias. All remain
+importable/functional; `Region` is still exactly `GeographicRegion`. See
+[the user guide](user-guide.md#07-migration-historical-geographical-names)
+for explicit one-to-one migration choices. No removal version is announced.
+The 0.6 `(n, 2)` matrix and split-vector forms remain equally canonical for
+already-matrix and already-split input. Geographic/seismic results, hierarchy,
+CLI, pandas, GeoJSON, explicit engines, FE assets and lookup algorithms do not
+change. Compatibility warning tests supplement rather than replace the numerical
+and scientific tests.
+
+### 0.7.0a2 — 2026-10-19
+
+Review-follow-up alpha candidate: changes import organization, formatting and maintained
+source/release records without changing the deprecated names, warning behavior,
+`Region` identity, geographic/seismic results, or migration advice. The isolated
+review's promotion-evidence gate remains open until exact-candidate hosted
+compatibility, static/toolchain, source-oracle and applicable performance evidence
+has been evaluated.
+
+### 0.7.0a1 — 2026-10-19
+
+First Tranche-A alpha candidate: retains the compatibility exports while adding
+caller-site deprecation warnings and `Region` identity-preserving import notices;
+updates the maintained usage/migration and acceptance contracts and adds focused
+behavioral regressions. Local test evidence and remaining supported-runtime,
+locked/build and oracle gates must be assessed separately from this description.
 
 ## 0.6 — Separate-vector batch lookup
 

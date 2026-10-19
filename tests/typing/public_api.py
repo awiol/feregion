@@ -6,6 +6,8 @@ import numpy as np
 import numpy.typing as npt
 
 import feregion
+from feregion import Region as DeprecatedRegion
+from feregion.types import Region as DeprecatedSubmoduleRegion
 
 coordinates: npt.NDArray[np.float64] = np.asarray([[12.0, 48.0]], dtype=np.float64)
 geographic_number: int = feregion.lookup_geographic_number(12.0, 48.0)
@@ -28,3 +30,6 @@ seismic_name: str = feregion.seismic_number_to_name(seismic_number)
 scalar_geographic_names: npt.NDArray[np.str_] = feregion.geographic_numbers_to_names(543)
 scalar_seismic_numbers: npt.NDArray[np.uint8] = feregion.geographic_numbers_to_seismic_numbers(543)
 scalar_seismic_names: npt.NDArray[np.str_] = feregion.seismic_numbers_to_names(36)
+
+legacy_value: DeprecatedRegion = feregion.GeographicRegion(543, "GERMANY")
+legacy_submodule_value: DeprecatedSubmoduleRegion = legacy_value

@@ -12,7 +12,7 @@ from tests.helpers import raises_exact
 def test_number_to_name_returns_python_string(lookup: FlinnEngdahlLookup) -> None:
     """A valid Python integer maps to one Python string."""
 
-    result = lookup.number_to_name(543)
+    result = lookup.geographic_number_to_name(543)
     assert type(result) is str
     assert result == "REGION_543"
 
@@ -20,7 +20,7 @@ def test_number_to_name_returns_python_string(lookup: FlinnEngdahlLookup) -> Non
 def test_number_to_name_accepts_numpy_integer(lookup: FlinnEngdahlLookup) -> None:
     """NumPy integer scalar region numbers satisfy the scalar integer contract."""
 
-    assert lookup.number_to_name(np.uint16(543)) == "REGION_543"
+    assert lookup.geographic_number_to_name(np.uint16(543)) == "REGION_543"
 
 
 @pytest.mark.parametrize(
@@ -38,7 +38,7 @@ def test_number_to_name_rejects_invalid_number(lookup: FlinnEngdahlLookup, numbe
     """Invalid scalar region identifiers raise exactly RegionNumberError."""
 
     with raises_exact(RegionNumberError):
-        lookup.number_to_name(number)  # type: ignore[arg-type]
+        lookup.geographic_number_to_name(number)  # type: ignore[arg-type]
 
 
 def test_numbers_to_names_scalar_array_like_returns_zero_dimensional_array(
@@ -46,7 +46,7 @@ def test_numbers_to_names_scalar_array_like_returns_zero_dimensional_array(
 ) -> None:
     """A scalar ArrayLike still satisfies the documented ndarray return contract."""
 
-    result = lookup.numbers_to_names(543)
+    result = lookup.geographic_numbers_to_names(543)
     assert type(result) is np.ndarray
     assert result.shape == ()
     assert result.dtype.kind == "U"
@@ -57,7 +57,7 @@ def test_numbers_to_names_preserves_multidimensional_shape(lookup: FlinnEngdahlL
     """Vector name conversion preserves the caller's region-number array shape."""
 
     numbers = np.array([[1, 2], [543, 544]], dtype=np.uint16)
-    result = lookup.numbers_to_names(numbers)
+    result = lookup.geographic_numbers_to_names(numbers)
     assert result.shape == (2, 2)
     assert result.tolist() == [["REGION_1", "REGION_2"], ["REGION_543", "REGION_544"]]
 
@@ -67,7 +67,7 @@ def test_numbers_to_names_empty_array_preserves_shape_and_unicode_dtype(
 ) -> None:
     """An empty integer array returns an empty Unicode array with the same shape."""
 
-    result = lookup.numbers_to_names(np.empty((2, 0), dtype=np.uint16))
+    result = lookup.geographic_numbers_to_names(np.empty((2, 0), dtype=np.uint16))
     assert result.shape == (2, 0)
     assert result.dtype.kind == "U"
 
@@ -89,14 +89,14 @@ def test_numbers_to_names_rejects_invalid_array(
     """Invalid vector region identifiers raise exactly RegionNumberError."""
 
     with raises_exact(RegionNumberError):
-        lookup.numbers_to_names(numbers)
+        lookup.geographic_numbers_to_names(numbers)
 
 
 def test_numbers_to_names_rejects_ragged_sequence(lookup: FlinnEngdahlLookup) -> None:
     """A ragged region sequence cannot produce a shape-preserving result."""
 
     with raises_exact(RegionNumberError):
-        lookup.numbers_to_names([[1, 2], [3]])
+        lookup.geographic_numbers_to_names([[1, 2], [3]])
 
 
 def test_numbers_to_names_rejects_empty_mapping_not_used_by_lookup_table() -> None:
@@ -106,7 +106,7 @@ def test_numbers_to_names_rejects_empty_mapping_not_used_by_lookup_table() -> No
     names = np.array(["", "ONE", ""], dtype="<U8")
     engine = FlinnEngdahlLookup(table, names)
     with raises_exact(RegionNumberError):
-        engine.numbers_to_names(np.array([2], dtype=np.uint16))
+        engine.geographic_numbers_to_names(np.array([2], dtype=np.uint16))
 
 
 def test_geographic_active_mask_remains_authoritative_for_vector_validity() -> None:

@@ -36,10 +36,31 @@ Do not build an `(n, 2)` array only to call the matrix interface when longitude 
 latitude are already separate. Conversely, do not split an existing coordinate matrix
 only to call the vector interface.
 
-The historical generic names `lookup_number()`, `lookup_region()`, `lookup_numbers()`,
-`number_to_name()`, `numbers_to_names()`, and `Region` remain supported compatibility
-aliases for geographical operations. New code should prefer the explicit geographical
-and seismic names because they make the FE level part of the call contract.
+### 0.7 migration: historical geographical names
+
+Starting in 0.7, the generic geographical aliases below issue a suppressible
+`DeprecationWarning`. All continue to work and return identical values, types and
+exceptions. No removal release or deadline has been scheduled.
+
+| Deprecated alias | Canonical replacement |
+|---|---|
+| `lookup_number()` | `lookup_geographic_number()` |
+| `lookup_region()` | `lookup_geographic_region()` |
+| `lookup_numbers(coordinates)` | `lookup_geographic_numbers(coordinates)` for an existing `(n, 2)` matrix; `lookup_geographic_numbers_from_vectors(longitude, latitude)` for existing separate vectors |
+| `number_to_name()` | `geographic_number_to_name()` |
+| `numbers_to_names()` | `geographic_numbers_to_names()` |
+| `Region` | `GeographicRegion` |
+
+The five deprecated functions also exist as same-named methods on
+`FlinnEngdahlLookup`; migrate them to the corresponding explicit methods.
+The `Region` name is deprecated from both `feregion` and `feregion.types`.
+Imports of `Region` still return the identical `GeographicRegion` class (not a
+proxy). Normal Python warning filters may hide `DeprecationWarning`; users can
+run with `-W error::DeprecationWarning` to find legacy code.
+
+Use the interface matching the data already held and the result needed. Never
+stack already separate vectors or split an already assembled matrix solely to
+select another API; both forms implement the same FE grid-ownership semantics.
 
 ## Coordinate semantics
 

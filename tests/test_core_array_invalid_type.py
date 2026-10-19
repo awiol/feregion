@@ -23,4 +23,4 @@ def test_lookup_numbers_rejects_unsupported_dtype(
     """The array API rejects non-real numeric or coercible textual dtypes."""
 
     with raises_exact(CoordinateTypeError):
-        lookup.lookup_numbers(coordinates)
+        lookup.lookup_geographic_numbers(coordinates)

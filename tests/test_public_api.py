@@ -13,6 +13,7 @@ from feregion.exceptions import SeismicDataUnavailableError
 from tests.helpers import raises_exact
 
 
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
 def test_top_level_geographic_scalar_wrappers_route_to_default_engine() -> None:
     """Explicit and compatibility geographical scalar wrappers preserve their level."""
 
@@ -26,6 +27,7 @@ def test_top_level_geographic_scalar_wrappers_route_to_default_engine() -> None:
     assert feregion.number_to_name(543) == "GERMANY"
 
 
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
 def test_top_level_geographic_batch_wrappers_route_to_default_engine() -> None:
     """Explicit and compatibility geographical batch wrappers preserve shape and names."""
 
@@ -63,6 +65,7 @@ def test_top_level_seismic_and_hierarchy_wrappers_route_to_default_engine() -> N
     )
 
 
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
 def test_exported_callable_names_have_direct_routing_coverage() -> None:
     """The expected callable convenience surface remains explicit and reviewable."""
 

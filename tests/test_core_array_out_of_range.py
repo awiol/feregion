@@ -22,7 +22,7 @@ def test_lookup_numbers_rejects_value_immediately_outside_range(
     """A finite value just outside a coordinate limit raises CoordinateRangeError."""
 
     with raises_exact(CoordinateRangeError):
-        lookup.lookup_numbers(coordinates)
+        lookup.lookup_geographic_numbers(coordinates)
 
 
 def test_lookup_numbers_classifies_wide_finite_longdouble_as_out_of_range(
@@ -39,4 +39,4 @@ def test_lookup_numbers_classifies_wide_finite_longdouble_as_out_of_range(
     assert np.isfinite(coordinates).all()
 
     with raises_exact(CoordinateRangeError):
-        lookup.lookup_numbers(coordinates)
+        lookup.lookup_geographic_numbers(coordinates)

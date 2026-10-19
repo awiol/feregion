@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Behavioral contract series | `0.2` |
-| Status | Current beta design |
-| Implemented target | `0.6.0` additive split-vector public interface through `DEC-074`; initially rebased onto `0.5.0b5` by `DEC-075`, then normalized onto committed `0.5.0b6` by `DEC-076`; matrix API retained; `0.4` ASV authority retained |
+| Status | Current alpha design |
+| Implemented target | `0.7.0` compatibility-name deprecation under `DEC-079`; 0.6 matrix/split APIs retained; `0.4` ASV authority retained |
 
 The ASV-derived path is the primary benchmark authority; the 0.4 migration is closed.
 
@@ -22,7 +22,8 @@ The **batch lookup** path validates a numeric `(n, 2)` coordinate array and uses
 a vectorized dense-table implementation. It has no Python loop over points. The
 scalar path validates two values directly and indexes the same table. Explicit
 geographical and seismic APIs are canonical. The pre-existing generic API
-remains a geographical compatibility surface.
+remains a geographical compatibility surface, with a caller-site deprecation
+warning for the five root functions and five matching engine methods in 0.7.
 
 The design retains the dense-table geographical architecture and adds the
 small hierarchy crosswalk as a distinct data relation.
@@ -962,3 +963,26 @@ records must state whether dependency locking, the supported-Python matrix,
 lower-bound dependency checks, the direct ObsPy oracle, Ruff, mypy public typing, and clean
 installation were actually observed. Workflow configuration alone is not a
 verification result.
+
+
+## 0.7 compatibility-name design
+
+`lookup_number`, `lookup_region`, `lookup_numbers`, `number_to_name`, and
+`numbers_to_names` are retained as thin compatibility wrappers at package
+root and on `FlinnEngdahlLookup`. Each warns once with `DeprecationWarning`
+and `stacklevel=2`, then delegates directly to the matching canonical
+geographical operation; scientific algorithms and input validation are not
+copied. The historic type alias remains exactly the original
+`GeographicRegion` class. Module-level `__getattr__` in `feregion` and
+`feregion.types` signals legacy type-name use; `TYPE_CHECKING` retains the
+static alias. Root importlib presence checks suppress only their redundant
+pre-access warning. This mechanism should be checked across supported Python
+versions; it does not promise that deprecation warnings are visible under
+Python's standard default filters. Future removal needs an independent
+compatibility decision; none is assigned here.
+
+Normal callers should choose scalar geographical/seismic lookup, existing
+`(n, 2)` NumPy matrix lookup, or already-separate vector lookup to match their
+input/output needs. pandas, CLI, GeoJSON, custom-engine injection, and default
+lookup ownership retain their previous interfaces. No benchmark authority or
+numerical kernel change belongs to this release.

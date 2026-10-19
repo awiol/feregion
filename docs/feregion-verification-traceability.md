@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Current beta traceability |
-| Current target | `0.6.0` additive split-vector public interface; matrix contract retained |
+| Status | Current alpha traceability |
+| Current target | `0.7.0` compatibility-name deprecation introduction; matrix and split-vector contracts retained |
 
 The ASV-derived path is the primary benchmark authority; the 0.4 migration is closed.
 
@@ -214,10 +214,14 @@ This document identifies how each current requirement is assessed. It separates 
 | `REQ-TEST-024` | tests/test_split_vector_api.py, predecessor sensitivity record, exhaustive grid tests | Exact 0.5 predecessor plus exact candidate | New public tests fail on the predecessor for missing surface and pass on the candidate; synthetic table/crosswalk probes directly exercise geographic and seismic public split lookup across exhaustive representable cell interiors and integer-boundary neighborhoods. | Predecessor sensitivity establishes absence of the surface, not general correctness by itself. |
 | `REQ-PERF-033` | benchmarks/public_split_benchmark.py plus retained candidate JSON; benchmarks/run_benchmark.py compatibility diagnostics | Same-host repeated measurement environment | The retained standalone procedure fixes seed/load/warmup/timing boundaries and alternating operation order, uses identical coordinate values with correctness checks, and separates caller stacking from matrix timing; beta promotion requires retained material large-batch split advantage or design reassessment. | The direct split benchmark is interface-specific evidence and does not replace the general ASV release-regression gate. |
 
+| `REQ-API-009` | tests/test_07_deprecations.py, tests/test_public_api.py | Caller warning contract on 0.7 candidate and predecessor sensitivity | Each of five root and five engine aliases warns once with correct category/replacement/external frame, preserving valid result and invalid-input exception contracts. | Python 3.11–3.14 import and warning behavior remains a hosted gate where unavailable locally. |
+| `REQ-API-010` | tests/test_07_deprecations.py, tests/test_region.py, tests/typing/public_api.py | Runtime class/import identity and strict mypy | Both legacy import routes preserve `GeographicRegion` class identity, dataclass behavior and static alias. | Future removal requires separate decision; Python default warning filters may suppress notices. |
+| `REQ-TEST-025` | tests/test_07_deprecations.py, scientific/boundary/adapter suite | Focused deprecation evidence + complete runtime/packaging evidence | Warning-filter, import, invalid-input, canonical-warning-free and adapter/scientific regressions execute on exact candidate. | A passed warning subset alone cannot establish whole-package correctness. |
+
 ## Release evidence record
 
 For each delivered version, the external verification record must state the exact source identity, command or assessment, environment, observed result, skipped or unavailable scope, and known limitation. The quality-assurance document defines the release gates that consume these records.
 
 ## Traceability acceptance
 
-This target contains **193 unique requirement IDs**. Repository synchronization tests verify that every current requirement ID appears in this document and that no current requirement ID is duplicated across requirement files.
+This target contains **196 unique requirement IDs**. Repository synchronization tests verify that every current requirement ID appears in this document and that no current requirement ID is duplicated across requirement files.

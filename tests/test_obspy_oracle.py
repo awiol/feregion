@@ -22,4 +22,4 @@ def test_random_fractional_points_match_obspy_reference() -> None:
         dtype=np.uint16,
         count=coordinates.shape[0],
     )
-    np.testing.assert_array_equal(feregion.lookup_numbers(coordinates), expected)
+    np.testing.assert_array_equal(feregion.lookup_geographic_numbers(coordinates), expected)

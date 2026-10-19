@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Current beta engineering contract |
-| Current target | `0.6.0` additive split-vector public interface under `DEC-074`; initially rebased onto `0.5.0b5` by `DEC-075`, then normalized onto committed `0.5.0b6` by `DEC-076`; matrix contract retained |
+| Status | Current alpha engineering contract |
+| Current target | `0.7.0` Tranche-A deprecation introduction under `DEC-079`; accepted 0.6 matrix/split contracts retained |
 
 The ASV-derived path is the primary benchmark authority; the 0.4 migration is closed.
 
@@ -715,3 +715,13 @@ must have an explicit deprecation path where technically appropriate. The warnin
 be suppressible, preserve `0.4` behavior, identify the planned `0.5` transition, and
 point to a replacement when one exists. Proposed-only changes must not be deprecated as
 if decided.
+
+
+**REQ-TEST-025** — 0.7 deprecation regressions must verify callable warning
+category, replacement, caller frame and one-warning-per-call behavior for all
+five root and five engine aliases, including suppressed warnings, warnings as
+errors, scalar/matrix/name and invalid input parity. The `Region` runtime import
+routes must preserve exact class identity, dataclass/pickle semantics, external
+import warning and static typing. Canonical matrix/split and seismic lookup,
+pandas/CLI/GeoJSON adapters and FE source comparisons remain independent
+regressions; wrapper tests do not replace scientific verification.

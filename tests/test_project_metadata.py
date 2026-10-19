@@ -475,7 +475,7 @@ def test_readme_region_example_matches_public_runtime_representation() -> None:
     """The primary scalar-region example must show the value type users actually see."""
 
     readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
-    expected = f"# {feregion.lookup_region(12.0, 48.0)!r}"
+    expected = f"# {feregion.lookup_geographic_region(12.0, 48.0)!r}"
     assert expected in readme
 
 

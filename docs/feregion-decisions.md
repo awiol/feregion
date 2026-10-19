@@ -1515,3 +1515,43 @@ changed rationale as historical fact.
 - **Compatibility consequence:** Installed runtime semantics are unchanged apart from the public package version identity. No FE data, hierarchy, public API, dependency, CLI, pandas, GeoJSON, matrix/split, or compatibility-alias behavior is changed by this decision.
 - **Verification requirement:** Demonstrate predecessor-to-successor patch replay against the exact accepted beta source; run the complete candidate suite; build wheel and sdist from the frozen successor source; verify every source-controlled sdist member against source authority; re-inspect wheel contents and installation smoke; and bind the resulting distribution hashes to a new delivery manifest/checksum set.
 - **Review trigger:** A future release process proposes replacing an issued artifact in place, source/distribution parity fails again, packaging metadata requires an intentional source-member transformation, or a new distribution format needs its own exact-source binding rule.
+
+
+## `DEC-079` — Introduce geographical compatibility-name deprecation in 0.7
+
+- **Context:** Explicit geographical and seismic APIs now distinguish two different FE
+  result levels. The old generic names unambiguously mean geographical regions, but
+  obscure that distinction for new consumers. `Region` is the same runtime class as
+  `GeographicRegion`, and downstream code may depend on that identity.
+- **Decision:** During 0.7, retain the five root generic geographical callables,
+  matching five explicit-engine methods, and `Region` in both public import locations.
+  Calls emit one actionable caller-site `DeprecationWarning` and delegate directly to
+  canonical geographical operations. A module `__getattr__` exposes `Region` with an
+  import-time warning, preserving the original class identity and static alias under
+  `TYPE_CHECKING`. Do not add a subclass or proxy. Preserve canonical scalar, matrix,
+  split-vector, geographic/seismic, conversion, pandas, CLI, GeoJSON, explicit-engine,
+  and exception contracts without modification.
+- **Alternatives:** Retain generic names without warnings (continued ambiguity);
+  remove aliases immediately (unapproved break); subclass/proxy `Region` (would break
+  type identity); introduce a generalized level selector (unnecessary dispatch);
+  warn from the `GeographicRegion` constructor (would penalize canonical calls).
+- **Compatibility:** Deprecated calls still return identical values/errors but now
+  emit suppressible warnings. Warnings-as-errors intentionally make legacy use
+  observable. The class identity, constructor, dataclass and pickling remain stable.
+  No removal version or deprecation duration is promised. Matrix and split-vector
+  inputs remain co-canonical according to the representation already held.
+- **Evidence needed:** Focused warning/import/typing tests, predecessor warning
+  sensitivity, full scientific and adapter regressions, docs synchronization,
+  supported-runtime/static/packaging gates and exact predecessor patch replay.
+- **Review trigger:** Real consumer incompatibility, warning/import-frame differences
+  across supported Python versions, or a future explicitly authorized removal plan.
+
+
+## `DEC-080` — Keep 0.7 review closure separate from promotion acceptance
+
+- **Context:** Isolated review of `0.7.0a1` delivery `d002` found a likely Ruff import-order/formatting failure (`ISR-F002`) without an executable pinned Ruff diagnostic. It also recorded absent promotion evidence (`ISR-F001`) and an unverified interpreter-frame dependency in `Region` imports. No runtime regression was reproduced.
+- **Decision:** Issue the next alpha source candidate for narrowly bounded formatting/import corrections without changing deprecation semantics or public behavior. Preserve the exact reviewed `0.7.0a1` candidate. Do not redesign the import-frame mechanism without cross-runtime failure evidence; use the existing supported-Python CI test matrix to evaluate the warning/import regressions. Treat `ISR-F001` as a promotion gate, not as an implementation defect.
+- **Alternatives:** Retroactively modify the issued `0.7.0a1` source (rejected: destroys immutable identity); redesign `Region` warning dispatch speculatively (rejected: creates compatibility risk without observed failure); declare promotion-ready on local pytest/build results (rejected: does not satisfy accepted release gates).
+- **Compatibility consequence:** Import layout, line wrapping, version identity, changelog and decisions only. Warning message strings, classes, dispatch targets, `Region` identity, FE assets, algorithms, public runtime contracts and dependency declarations remain unchanged.
+- **Verification requirement:** Demonstrate new-candidate behavior/regression preservation, changed-path inspection, exact `0.7.0a1` patch replay, and rebuilt source/sdist parity. Obtain pinned Ruff/mypy and supported-runtime/lock/oracle/performance evidence from the frozen candidate before any promotion claim; report unavailable checks explicitly.
+- **Review trigger:** A supported interpreter produces differing import/warning behavior; pinned Ruff produces further diagnostics; exact source/dependency promotion checks become available; or a new compatibility decision is proposed.
