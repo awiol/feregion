@@ -23,7 +23,7 @@ stronger product claim by itself.
 | Users | Python callers, data-processing users, CLI users, and project maintainers |
 | Runtime context | Offline lookup from packaged generated assets; no runtime network dependency |
 | Development context | `uv`-managed Python project; upstream ObsPy and ISC FE sources are fetched only for regeneration/reference verification |
-| Declared Python environment | Python 3.11 or newer; hosted verification is required for 3.11, 3.12, 3.13, and 3.14 |
+| Declared Python environment | Python 3.11 or newer; hosted verification is required for 3.11 through 3.15 |
 | Public contracts | Python API, exception semantics, pandas adapter, CLI behavior and exit status, generated GeoJSON semantics, package metadata and extras |
 | Specialist concerns | Upstream-data provenance and redistribution status; general review does not provide legal advice or specialist license approval |
 | Release evidence | Contract-linked tests, reference-oracle comparisons, branch coverage as an omission signal, static checks, dependency compatibility, package inspection/install, benchmarks, documentation consistency, and source-delivery replay |
@@ -50,7 +50,7 @@ stronger product claim by itself.
 | Gate | Claim controlled | Required evidence | Acceptance condition | Exception authority | Retained evidence |
 |---|---|---|---|---|---|
 | `QG-FUNC` | Specified FE behavior is implemented | Full runtime suite plus source-table reproduction; direct ObsPy oracle in hosted CI | Required tests pass on the exact target source; skips are separately identified | Project decision owner | verification record and CI result |
-| `QG-COMP` | Declared compatibility has evidence | Local tox-uv Python 3.11–3.14 matrix, shared lower-bound environment, hosted matrix, public-boundary regressions | All configured compatibility checks pass or an exception records the lost guarantee | Project decision owner | local matrix record, CI result, and release review |
+| `QG-COMP` | Declared compatibility has evidence | Local tox-uv Python 3.11–3.15 matrix, shared lower-bound environment, hosted matrix, public-boundary regressions | All configured compatibility checks pass or an exception records the lost guarantee | Project decision owner | local matrix record, CI result, and release review |
 | `QG-STATIC` | Configured static checks are clean | Ruff formatting/lint plus mypy public-package and downstream-consumer typing on the exact target source | Configured Ruff and mypy checks pass | Project decision owner; exception must identify unchecked rule/scope | CI/static-check log |
 | `QG-CI` | CI executes a reproducible declared tool/dependency state | Compatible constrained uv, committed `uv.lock`, `uv sync --locked`, bounded job timeouts, and concurrency cancellation | Workflow syntax is valid; lock-preserving jobs pass on the exact candidate state | Project decision owner | workflow, lock, and CI run |
 | `QG-PKG` | Built distributions contain and install the intended product | `uv build`, source-authority→sdist member parity, wheel archive inspection, dependency-isolated wheel installation and smoke checks | Build succeeds; every source-controlled sdist member matches the frozen source authority; wheel contents/metadata meet the package contract; installed smoke checks pass | Project decision owner | verification record, source/sdist parity record, and package hashes |
@@ -122,7 +122,7 @@ Before classifying 0.7 implementation as complete, verify ten caller-site
 callable warnings and both `Region` import locations, identity and typing;
 confirm old results and exception classes match canonical operations; run
 existing source-oracle, boundary, pandas, CLI and GeoJSON regressions, supported
-Python 3.11–3.14 and declared dependency cases, Ruff/strict mypy and normal
+Python 3.11–3.15 and declared dependency cases, Ruff/strict mypy and normal
 build/install checks. Retain explicit evidence of suppressed warnings and
 warnings-as-errors. Exclude alias-call benchmark series because the delegate
 shares the canonical operation. A successful local compatibility suite does

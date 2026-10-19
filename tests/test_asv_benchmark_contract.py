@@ -57,6 +57,11 @@ def test_initial_environment_profiles_are_sparse_and_named() -> None:
         "reference-comparison",
     }
     assert PROFILE_CONFIG["release-history"]["pythons"] == ["3.12"]
+    assert PROFILE_CONFIG["python-supported"]["pythons"] == ["3.11", "3.12", "3.13", "3.14", "3.15"]
+    assert PROFILE_CONFIG["python-supported"]["matrix"]["req"] == {
+        "numpy": ["2.5.2"],
+        "pandas": ["3.0.6"],
+    }
     assert PROFILE_CONFIG["numpy-sensitivity"]["matrix"]["req"]["numpy"] == [
         "1.26.4",
         "2.0.2",

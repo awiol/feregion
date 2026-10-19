@@ -284,8 +284,8 @@ must include:
   pandas 2.1.4. This fixed profile is the default cross-release comparison
   environment while those versions remain build-compatible with the selected
   historical revisions;
-- `python-supported`: CPython 3.11, 3.12, 3.13, and 3.14 with one reviewed
-  benchmark dependency baseline;
+- `python-supported`: CPython 3.11 through 3.15 with one reviewed benchmark
+  dependency baseline;
 - `numpy-sensitivity`: CPython 3.12 with NumPy 1.26.4, 2.0.2, 2.2.6, and 2.5.2;
 - `pandas-sensitivity`: CPython 3.12 with NumPy 1.26.4 and pandas 2.1.4, 2.2.3,
   2.3.3, and 3.0.5;
@@ -573,7 +573,7 @@ or replace the existing matrix-path release-regression gate.
 ## Packaging, development environment, and license
 
 **REQ-PKG-001** — The package must require Python 3.11 or newer. Automated
-repository verification must cover Python 3.11, 3.12, 3.13, and 3.14. Python
+repository verification must cover Python 3.11, 3.12, 3.13, 3.14, and 3.15. Python
 3.11 remains the minimum supported interpreter. Newer Python versions are
 permitted by package metadata but are not verified by this matrix until the
 matrix is extended.
@@ -602,7 +602,7 @@ patch release. Repository development must use dependency groups as the
 authoritative dependency source for `uv` workflows.
 
 **REQ-PKG-008** — GitHub Actions CI must run the full test suite with branch
-coverage on Python 3.11, 3.12, 3.13, and 3.14. A separate quality job must check
+coverage on Python 3.11, 3.12, 3.13, 3.14, and 3.15. A separate quality job must check
 Ruff formatting, run Ruff linting, run the configured public typing check, build
 distributions, and run dependency-isolated wheel verification.
 
@@ -672,7 +672,7 @@ Checkout steps must not persist the workflow token when later steps do not need 
 
 **REQ-PKG-019** — The repository must provide a tox configuration backed by uv
 for local compatibility orchestration. The default matrix must cover CPython
-3.11, 3.12, 3.13, and 3.14 through explicit Python-factor environment names,
+3.11, 3.12, 3.13, 3.14, and 3.15 through explicit Python-factor environment names,
 plus a Python 3.11 `minimum` environment that uses uv `lowest-direct`
 resolution. Normal compatibility environments must use the repository lock.
 The minimum environment must resolve the project

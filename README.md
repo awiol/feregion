@@ -279,7 +279,7 @@ uv sync --locked --group dev
 uv run --locked --group matrix tox run
 ```
 
-The tox-uv matrix uses the standard `py311`, `py312`, `py313`, and `py314`
+The tox-uv matrix uses the standard `py311` through `py315`
 environment names plus a Python 3.11 `minimum` environment. Normal compatibility
 environments are lock-backed. The `minimum` environment intentionally bypasses
 the lock and resolves the project plus its `test` extra together with
@@ -291,7 +291,7 @@ only that environment with `uv run --locked --group matrix tox run -e minimum`.
 uv-backed tox environments can use uv-managed Python interpreters, so the required
 interpreters do not all need to be installed manually in advance.
 
-GitHub Actions verifies Python 3.11, 3.12, 3.13, and 3.14. Dedicated jobs also run the
+GitHub Actions verifies Python 3.11 through 3.15. Dedicated jobs also run the
 installed ObsPy oracle and the same tox-uv minimum-dependency environment. A separate
 quality job runs Ruff, mypy public typing, distribution builds, wheel archive
 inspection, and dependency-isolated wheel verification. A scheduled/manual job

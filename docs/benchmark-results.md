@@ -499,3 +499,31 @@ standalone/pytest-benchmark/Tox evidence, a complete same-profile release gate, 
 content-addressed report rebuild. `REQ-PERF-017` is satisfied and `DEC-062` promotes the
 ASV-derived path to primary benchmark authority. Remaining high-load resource attribution,
 reporting UX, and archive-retention questions are non-blocking roadmap work.
+
+## 0.7.0a3 Python 3.14/3.15 comparison
+
+The lock-backed standalone tox comparison measured exact local source version `0.7.0a3`
+on the same Ryzen 5 3600 host with CPython 3.14.6 versus CPython 3.15.0rc2, NumPy 2.5.2,
+and pandas 3.0.6. Each path used one warmup and 11 timed repeats. The comparison profile
+omits optional ObsPy because its current wheel set did not include this CPython 3.15 RC;
+both interpreters therefore used the same dependency group, correctness checks, input
+seed, and timing harness. Source-scanner correctness checks passed in both runs.
+
+| Metric | Workload | Python 3.14 Mops/s | Python 3.15 RC2 Mops/s | 3.15 throughput change |
+|---|---:|---:|---:|---:|
+| Scalar number lookup | 10k points | 0.304 | 0.324 | +6.6% |
+| Scalar Region lookup | 10k points | 0.202 | 0.219 | +8.4% |
+| Scalar number to name | 10k values | 0.637 | 0.701 | +10.0% |
+| Batch number lookup | 10k points | 66.233 | 67.585 | +2.0% |
+| Batch number lookup | 1m points | 63.401 | 62.531 | -1.4% |
+| Batch numbers to names | 1m values | 49.316 | 53.360 | +8.2% |
+| pandas copy numbers | 100k rows | 94.409 | 95.397 | +1.0% |
+| pandas copy with names | 100k rows | 31.704 | 31.798 | +0.3% |
+
+The equal-weight geometric mean is 1.043x for Python 3.15 relative to 3.14. The largest
+observed slowdown in these eight metrics was about 1.4%; this small set does not show a
+noticeable general slowdown. It is a single-host standalone interpreter comparison, not
+ASV release-gate evidence, a final-Python-3.15 result, or a portable performance guarantee.
+Raw tox JSON and the generated comparison are retained locally under
+`.tox/benchmark-results/python-314-315/` and are not staged. The broader 0.7 local release
+record is in [`docs/0.7-release-local-work.md`](0.7-release-local-work.md).

@@ -1,5 +1,5 @@
 requires = ["tox>=4.51,<5", "tox-uv-bare>=1.33,<2"]
-env_list = ["py311", "py312", "py313", "py314", "minimum"]
+env_list = ["py311", "py312", "py313", "py314", "py315", "minimum"]
 
 [env_run_base]
 description = "run locked compatibility tests under {base_python}"
@@ -77,14 +77,28 @@ commands = [
 ]
 
 [env.benchmark-py314]
-description = "benchmark the locked project on Python 3.14"
+description = "benchmark Python 3.14 with the shared cross-version dependency profile"
 runner = "uv-venv-lock-runner"
 package = "editable"
-dependency_groups = ["benchmark"]
+dependency_groups = ["benchmark-python-compat"]
 commands = [
   [
     "python", "-m", "benchmarks.run_benchmark",
-    "--output", ".tox/benchmark-results/python-3.14.json",
+    "--repeats", "11",
+    "--output", ".tox/benchmark-results/python-314-315/python-3.14.json",
+  ],
+]
+
+[env.benchmark-py315]
+description = "benchmark Python 3.15 with the shared cross-version dependency profile"
+runner = "uv-venv-lock-runner"
+package = "editable"
+dependency_groups = ["benchmark-python-compat"]
+commands = [
+  [
+    "python", "-m", "benchmarks.run_benchmark",
+    "--repeats", "11",
+    "--output", ".tox/benchmark-results/python-314-315/python-3.15.json",
   ],
 ]
 
@@ -95,11 +109,9 @@ package = "skip"
 commands = [
   [
     "python", "-m", "benchmarks.compare_python_versions",
-    "--input-dir", ".tox/benchmark-results",
-    "--output", ".tox/benchmark-results/python-comparison.md",
-    "--require-python", "3.11",
-    "--require-python", "3.12",
-    "--require-python", "3.13",
+    "--input-dir", ".tox/benchmark-results/python-314-315",
+    "--output", ".tox/benchmark-results/python-314-315/python-comparison.md",
     "--require-python", "3.14",
+    "--require-python", "3.15",
   ],
 ]

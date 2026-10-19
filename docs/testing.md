@@ -166,7 +166,7 @@ uv sync --locked --group dev
 uv run --locked --group matrix tox run
 ```
 
-The default matrix runs `py311`, `py312`, `py313`, and `py314` plus `minimum`. tox-uv
+The default matrix runs `py311` through `py315` plus `minimum`. tox-uv
 uses uv for environment creation and package installation and can obtain a
 managed interpreter when the requested Python is not installed locally. The
 `minimum` environment uses Python 3.11 with `uv_resolution = "lowest-direct"` and
@@ -203,7 +203,7 @@ runs for the same pull request or branch.
 
 `.github/workflows/ci.yml` is the intended automated authority for:
 
-- Python 3.11, 3.12, 3.13, and 3.14 test execution;
+- Python 3.11 through 3.15 test execution;
 - branch coverage;
 - source-reproduction checks;
 - a direct installed-ObsPy oracle job;

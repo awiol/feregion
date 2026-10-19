@@ -16,7 +16,7 @@ from .types import GeographicRegion, SeismicRegion
 if TYPE_CHECKING:
     Region = GeographicRegion
 
-__version__ = "0.7.0a2"
+__version__ = "0.7.0a3"
 
 
 def lookup_geographic_number(longitude: ScalarCoordinate, latitude: ScalarCoordinate) -> int:

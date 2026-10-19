@@ -385,7 +385,8 @@ Run its supported-Python compatibility matrix when required:
 
 ```bash
 uv run --locked --group matrix --group benchmark tox run \
-  -e benchmark-py311,benchmark-py312,benchmark-py313,benchmark-py314,benchmark-report
+  -e benchmark-py311,benchmark-py312,benchmark-py313,benchmark-py314,benchmark-py315,\
+benchmark-report
 ```
 
 A retained predecessor release comparison can be reconstructed from two compatible raw

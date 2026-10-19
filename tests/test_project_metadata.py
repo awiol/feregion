@@ -292,7 +292,7 @@ def test_ci_matrix_covers_declared_python_versions() -> None:
     """The hosted test matrix includes every explicitly verified Python version."""
 
     workflow = (PROJECT_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    for version in ("3.11", "3.12", "3.13", "3.14"):
+    for version in ("3.11", "3.12", "3.13", "3.14", "3.15"):
         assert f'"{version}"' in workflow
 
 
@@ -313,7 +313,7 @@ def test_tox_uv_matrix_covers_supported_python_and_coherent_lower_bounds() -> No
     with (PROJECT_ROOT / "tox.toml").open("rb") as stream:
         config = tomllib.load(stream)
 
-    assert config["env_list"] == ["py311", "py312", "py313", "py314", "minimum"]
+    assert config["env_list"] == ["py311", "py312", "py313", "py314", "py315", "minimum"]
     assert config["env_run_base"]["runner"] == "uv-venv-lock-runner"
     assert config["env_run_base"]["dependency_groups"] == ["test"]
 
@@ -353,19 +353,21 @@ def test_tox_benchmark_matrix_covers_supported_python_versions() -> None:
         ("3.12", "benchmark-py312"),
         ("3.13", "benchmark-py313"),
         ("3.14", "benchmark-py314"),
+        ("3.15", "benchmark-py315"),
     )
     for version, env_name in environments:
         environment = config["env"][env_name]
         assert environment["runner"] == "uv-venv-lock-runner"
         assert "base_python" not in environment
-        assert environment["dependency_groups"] == ["benchmark"]
+        expected_group = "benchmark-python-compat" if version in {"3.14", "3.15"} else "benchmark"
+        assert environment["dependency_groups"] == [expected_group]
         assert f"python-{version}.json" in " ".join(environment["commands"][0])
 
     report = config["env"]["benchmark-report"]
     assert "base_python" not in report
     command = " ".join(report["commands"][0])
     assert "benchmarks.compare_python_versions" in command
-    for version in ("3.11", "3.12", "3.13", "3.14"):
+    for version in ("3.14", "3.15"):
         assert version in command
 
 
@@ -383,13 +385,13 @@ def test_repository_handoff_export_is_documented_and_excludes_lock() -> None:
     assert "REQ-REPO-010" in requirements
 
 
-def test_python_314_is_explicitly_supported_without_raising_minimum() -> None:
-    """Metadata must advertise 3.14 while preserving Python 3.11 as the floor."""
+def test_python_315_is_explicitly_supported_without_raising_minimum() -> None:
+    """Metadata must advertise 3.15 while preserving Python 3.11 as the floor."""
 
     data = _pyproject()
     assert data["project"]["requires-python"] == ">=3.11"
     classifiers = data["project"]["classifiers"]
-    assert "Programming Language :: Python :: 3.14" in classifiers
+    assert "Programming Language :: Python :: 3.15" in classifiers
 
 
 def test_uv_version_uses_compatible_range_without_exact_ci_pin() -> None:
@@ -440,7 +442,7 @@ def test_static_tooling_includes_ruff_and_public_type_checking() -> None:
     workflow = (PROJECT_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "uv run --locked mypy" in workflow
     assert data["tool"]["mypy"]["files"] == ["src/feregion", "tests/typing/public_api.py"]
-    assert data["tool"]["mypy"]["python_version"] == "3.14"
+    assert data["tool"]["mypy"]["python_version"] == "3.15"
     assert 'UV_PYTHON: "3.14"' in workflow
 
 

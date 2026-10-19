@@ -30,8 +30,8 @@ PROFILE_CONFIG: dict[str, dict[str, Any]] = {
         "matrix": {"req": {"numpy": ["1.26.4"], "pandas": ["2.1.4"]}},
     },
     "python-supported": {
-        "pythons": ["3.11", "3.12", "3.13", "3.14"],
-        "matrix": {"req": {"numpy": ["2.3.5"], "pandas": ["2.3.3"]}},
+        "pythons": ["3.11", "3.12", "3.13", "3.14", "3.15"],
+        "matrix": {"req": {"numpy": ["2.5.2"], "pandas": ["3.0.6"]}},
     },
     "numpy-sensitivity": {
         "pythons": ["3.12"],

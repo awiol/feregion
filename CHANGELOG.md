@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0a3 — 2026-10-19
+
+- Extend declared and automated CPython compatibility through 3.15 while retaining Python 3.11 as the minimum. Update the lock, tox test and benchmark environments, hosted test matrix, supported-Python ASV profile, compatibility contracts, and regression checks. The lock moves pandas to 3.0.6 and Shapely to 2.2.0 for CPython 3.15 wheel availability.
+- Record local Python 3.15 validation and an 11-repeat Python 3.14-versus-3.15 comparison in `docs/0.7-release-local-work.md`. On the same host and NumPy 2.5.2/pandas 3.0.6, 3.15.0rc2 had 1.043x geometric-mean throughput across eight selected microbenchmarks; the largest single slowdown was about 1.4% at 1M batch lookup. This is bounded local evidence, not the ASV release gate. Hosted CI has not run from this local branch.
+- No lookup implementation, FE data, public runtime API, or dependency requirement is intentionally changed.
+
 ## 0.7.0a2 — 2026-10-19
 
 - Address the isolated 0.7.0a1 d002 review's `ISR-F002` predicted static-quality failures with bounded import-order, line-wrap, and spacing corrections; preserve every deprecation message, warning condition, public API, and FE lookup behavior. The pinned Ruff result remains unverified where the tool cannot be installed.

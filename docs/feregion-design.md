@@ -827,7 +827,7 @@ GitHub Actions contains:
 
 GitHub Actions resolves a compatible `uv>=0.10,<1` release from repository metadata, validates normal environments against the committed lock, bounds job runtimes, and cancels obsolete runs for the same branch or pull request.
 
-- a Python 3.11, 3.12, 3.13, and 3.14 matrix that can fetch/verify the declared
+- a Python 3.11, 3.12, 3.13, 3.14, and 3.15 matrix that can fetch/verify the declared
   source inputs and runs the runtime suite with branch coverage;
 - an independent-oracle job that installs ObsPy and executes both source-table
   reproduction and direct ObsPy comparison tests;
@@ -853,7 +853,7 @@ tests aligned with the tox test definition without creating independent
 hook-specific Python environments.
 
 For local compatibility checks, `tox.toml` defines lock-backed `py311` through
-`py314` environments plus a Python 3.11 `minimum` environment that uses uv
+`py315` environments plus a Python 3.11 `minimum` environment that uses uv
 `lowest-direct` resolution. tox provides environment orchestration; tox-uv
 delegates interpreter/environment creation and dependency installation to uv.
 The minimum environment installs the project and

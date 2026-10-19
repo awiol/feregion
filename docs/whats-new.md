@@ -42,6 +42,15 @@ CLI, pandas, GeoJSON, explicit engines, FE assets and lookup algorithms do not
 change. Compatibility warning tests supplement rather than replace the numerical
 and scientific tests.
 
+### 0.7.0a3 — 2026-10-19
+
+Adds CPython 3.15 to package classifiers, the lock-backed tox test and benchmark
+matrices, hosted test configuration, and compatibility documentation while
+preserving Python 3.11 as the minimum. Local validation used CPython 3.15.0rc2;
+see [the local 0.7 work record](0.7-release-local-work.md) for test and
+interpreter-comparison evidence. Hosted CI has not yet evaluated this branch.
+Lookup behavior, FE data, and the public runtime API do not change.
+
 ### 0.7.0a2 — 2026-10-19
 
 Review-follow-up alpha candidate: changes import organization, formatting and maintained
