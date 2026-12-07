@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 from itertools import pairwise
+from statistics import median
 
-from .asv_suite.contracts import STANDARD_LOAD_SIZES
+from .asv_suite.contracts import CASES, STANDARD_LOAD_SIZES
 from .evidence import EvidenceRecord
 
 
@@ -40,6 +42,62 @@ def _key(record: EvidenceRecord) -> tuple[object, ...]:
     )
 
 
+def _positive_number(value: object) -> bool:
+    """Accept only finite positive real measurements, never bool or strings."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value) and value > 0
+    except OverflowError:
+        return False
+
+
+def _invalid_record(record: EvidenceRecord) -> str | None:
+    """Validate identities and arithmetic before using any normalized evidence."""
+    if any(
+        not isinstance(value, str) or not value.strip()
+        for value in (record.revision, record.machine, record.environment)
+    ):
+        return "missing revision, machine, or environment identity"
+    if record.result_state != "measured":
+        return None
+    case = CASES[record.case_id]
+    if type(record.case_version) is not int or record.case_version != case.case_version:
+        return "unmapped or incompatible semantic case version"
+    if not case.accepts_asv_version(record.stored_benchmark_version):
+        return "unmapped stored benchmark version"
+    if type(record.load_size) is not int or record.load_size <= 0:
+        return "invalid load size"
+    if type(record.operations) is not int or record.operations != record.load_size:
+        return "invalid operation count"
+    if record.operation_count_unit != case.operation_count:
+        return "invalid operation-count unit"
+    if not _positive_number(record.statistic_seconds) or not _positive_number(
+        record.operations_per_second
+    ):
+        return "nonpositive, nonfinite or nonnumeric measurement"
+    if not record.samples or any(not _positive_number(sample) for sample in record.samples):
+        return "invalid raw timing sample"
+    context = record.release_context
+    if context is None:
+        return "missing release eligibility context"
+    if context.sample_count != len(record.samples) or context.iteration_count != 1:
+        return "invalid sample or iteration count"
+    if not all(
+        isinstance(v, str) and v
+        for v in (context.run_id, context.plan_sha256, context.result_sha256, context.contract)
+    ):
+        return "missing release provenance identity"
+    assert record.operations_per_second is not None and record.statistic_seconds is not None
+    if not math.isclose(record.statistic_seconds, median(record.samples), rel_tol=1e-12, abs_tol=0):
+        return "elapsed statistic does not agree with raw timing samples"
+    if not math.isclose(
+        record.operations_per_second, record.operations / record.statistic_seconds, rel_tol=1e-12
+    ):
+        return "throughput does not agree with elapsed statistic and operation count"
+    return None
+
+
 def compare_release_evidence(
     baseline: Iterable[EvidenceRecord],
     candidate: Iterable[EvidenceRecord],
@@ -59,6 +117,33 @@ def compare_release_evidence(
 
     baseline_records = [record for record in baseline if record.case_id == case_id]
     candidate_records = [record for record in candidate if record.case_id == case_id]
+    if not _positive_number(threshold) or threshold >= 1:
+        return RegressionDecision(False, False, (), "threshold must be between zero and one")
+    if case_id not in CASES or CASES[case_id].operation_count not in {"points", "rows"}:
+        return RegressionDecision(False, False, (), "release comparison requires a load-based case")
+    for label, records in (("baseline", baseline_records), ("candidate", candidate_records)):
+        seen = set()
+        for record in records:
+            problem = _invalid_record(record)
+            if problem is not None:
+                return RegressionDecision(False, False, (), f"{label}: {problem}")
+            # Reject every duplicate, including identical payloads. Repeated samples
+            # belong within one normalized result, not competing result records.
+            identity = (record.case_id, record.load_size, record.machine, record.environment)
+            if identity in seen:
+                return RegressionDecision(
+                    False, False, (), f"{label}: duplicate evidence for {identity}"
+                )
+            seen.add(identity)
+    # All selected qualifying records must have the same material contract;
+    # independently bound invocations may have distinct plan and result hashes.
+    contracts = {
+        record.release_context.contract
+        for record in baseline_records + candidate_records
+        if record.release_context is not None
+    }
+    if len(contracts) != 1:
+        return RegressionDecision(False, False, (), "incompatible material timing contracts")
     baseline_revisions = {record.revision for record in baseline_records}
     candidate_revisions = {record.revision for record in candidate_records}
     if len(baseline_revisions) != 1 or len(candidate_revisions) != 1:

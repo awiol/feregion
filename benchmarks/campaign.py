@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import tomllib
-from collections.abc import Sequence
+import uuid
+from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError
@@ -20,7 +23,20 @@ from itertools import product
 from pathlib import Path
 from typing import Any
 
-from .asv_suite.contracts import CASES, STANDARD_LOAD_SIZES
+from . import session as evidence_session
+from .asv_suite.contracts import (
+    CASES,
+    STANDARD_LOAD_SIZES,
+    SUPPORTED_ASV_VERSION,
+    SUPPORTED_RUNNER_VERSION,
+)
+from .asv_suite.managed_paths import (
+    component,
+    measurement_root,
+    validate_path,
+    validate_tree,
+    write_text,
+)
 from .evidence import collect_asv_evidence, write_evidence
 from .regression import RegressionDecision, compare_release_evidence
 
@@ -30,8 +46,9 @@ PROFILE_CONFIG: dict[str, dict[str, Any]] = {
         "matrix": {"req": {"numpy": ["1.26.4"], "pandas": ["2.1.4"]}},
     },
     "python-supported": {
-        "pythons": ["3.11", "3.12", "3.13", "3.14", "3.15"],
+        "pythons": ["3.12", "3.13", "3.14", "3.15"],
         "matrix": {"req": {"numpy": ["2.5.2"], "pandas": ["3.0.6"]}},
+        "include": [{"python": "3.11", "req": {"numpy": "2.4.6", "pandas": "3.0.6"}}],
     },
     "numpy-sensitivity": {
         "pythons": ["3.12"],
@@ -87,7 +104,9 @@ ASV_BUILD_COMMAND = [
 ASV_INSTALL_COMMAND = [
     "in-dir={env_dir} python -m pip install --no-deps --force-reinstall {wheel_file}",
 ]
+RUNNER_CONSTRAINTS = Path("benchmarks/constraints/runner.txt")
 REFERENCE_CONSTRAINTS = Path("benchmarks/constraints/reference-comparison.txt")
+ASV_ENV_DIR = f".asv/env/runner-{SUPPORTED_RUNNER_VERSION}"
 DEFAULT_MACHINE_POLICY = "same-machine-environment-case-version"
 SUPPORTED_REPORT_STEPS = frozenset({"asv-site"})
 EXPLICIT_BASELINE_MARKER = "__BASELINE__"
@@ -291,6 +310,10 @@ class Campaign:
     machine_policy: str = DEFAULT_MACHINE_POLICY
     report_steps: tuple[str, ...] = ()
 
+    def __post_init__(self) -> None:
+        """Validate identity even for direct construction and dataclass replacement."""
+        evidence_session.validate_campaign_id(self.campaign_id)
+
     @classmethod
     def from_toml(cls, path: Path) -> Campaign:
         """Load and validate a campaign TOML file."""
@@ -393,6 +416,21 @@ class Campaign:
         result["case_versions"] = {case: CASES[case].case_version for case in self.cases}
         result["resolved_revisions"] = [asdict(item) for item in resolved]
         result["append_samples"] = append_samples
+        harness_paths = sorted((repository / "benchmarks" / "asv_suite").glob("*.py"))
+        for name in ("campaign.py", "asv_plugin.py"):
+            path = repository / "benchmarks" / name
+            if path.is_file():
+                harness_paths.append(path)
+        for relative in (RUNNER_CONSTRAINTS, REFERENCE_CONSTRAINTS):
+            if (repository / relative).is_file():
+                harness_paths.append(repository / relative)
+        harness_files = {
+            path.relative_to(repository).as_posix(): _sha256(path) for path in harness_paths
+        }
+        result["harness_files"] = harness_files
+        result["harness_sha256"] = hashlib.sha256(
+            json.dumps(harness_files, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
         result["tool_versions"] = tool_versions or benchmark_tool_versions()
         if source_config is not None:
             source = source_config.resolve()
@@ -427,7 +465,7 @@ def build_asv_config(
         "pythons": profile["pythons"],
         "matrix": profile["matrix"],
         "benchmark_dir": "benchmarks/asv_suite",
-        "env_dir": ".asv/env",
+        "env_dir": ASV_ENV_DIR,
         "results_dir": ".asv/results",
         "html_dir": ".asv/html",
         "build_command": list(ASV_BUILD_COMMAND),
@@ -461,6 +499,9 @@ def _run_asv(
     *,
     repository: Path,
     resolved_revisions: Sequence[ResolvedRevision] | None = None,
+    run_id: str | None = None,
+    evidence_root: Path | None = None,
+    report_root: Path | None = None,
 ) -> int:
     """Run one ASV subcommand with a temporary config rooted at the repository."""
 
@@ -471,6 +512,26 @@ def _run_asv(
     config = build_asv_config(
         campaign, repository=repository, resolved_revisions=resolved_revisions
     )
+    if evidence_root is not None:
+        config["results_dir"] = str(evidence_root / "results")
+    if report_root is not None:
+        config["html_dir"] = str(report_root)
+    # ASV may replace existing result files and remove derived HTML. Check the
+    # complete delegated evidence destinations before starting that subprocess.
+    asv_root = validate_path(repository / ".asv", root=repository, directory=True)
+    for key in ("results_dir", "html_dir"):
+        validate_tree(repository / config[key], root=asv_root)
+    cache = validate_path(repository / config["env_dir"], root=repository, directory=True)
+    if cache.is_dir():
+        for entry in cache.iterdir():
+            validate_path(entry, root=repository, directory=entry.is_dir())
+    selected_root = evidence_root or repository / ".asv"
+    if command[0] == "run":
+        measurement_root(repository, selected_root)
+    else:
+        validate_path(selected_root, root=asv_root, directory=True)
+    for name in ("feregion-state", "feregion-environments", "feregion-plans", "feregion-runs"):
+        validate_tree(selected_root / name, root=repository)
     with tempfile.NamedTemporaryFile(
         "w",
         prefix=".asv-campaign-",
@@ -483,28 +544,38 @@ def _run_asv(
         config_path = Path(handle.name)
     try:
         environment = os.environ.copy()
-        if campaign.environment_profile == "reference-comparison":
-            constraints = (repository / REFERENCE_CONSTRAINTS).resolve()
-            if not constraints.is_file():
-                raise FileNotFoundError(
-                    f"reference-comparison constraints file is missing: {constraints}"
-                )
-            # ASV 0.6.6's uv environment installs matrix and build requirements
-            # one declaration at a time with ``pip install --upgrade``. Apply one
-            # process-level constraint set so later declarations cannot silently
-            # upgrade an earlier exact matrix pin. This also constrains the
-            # project build-system Setuptools requirement for ObsPy 1.4.2
-            # compatibility. The benchmark-side environment preflight verifies
-            # the final installed state independently before accepting timing.
-            environment["PIP_CONSTRAINT"] = str(constraints)
+        environment.pop("FEREGION_BENCHMARK_EVIDENCE_ROOT", None)
+        environment.pop("FEREGION_BENCHMARK_RUN_ID", None)
+        if run_id is not None:
+            environment["FEREGION_BENCHMARK_RUN_ID"] = run_id
+        if evidence_root is not None:
+            environment["FEREGION_BENCHMARK_EVIDENCE_ROOT"] = str(evidence_root)
+        # ASV installs its own runner in the timed environment, separately from
+        # the operator's lock. Apply the maintained pip constraint to every
+        # managed ASV invocation, including sequential reference installs.
+        relative = (
+            REFERENCE_CONSTRAINTS
+            if campaign.environment_profile == "reference-comparison"
+            else RUNNER_CONSTRAINTS
+        )
+        constraints = (repository / relative).resolve()
+        runner_constraints = repository / RUNNER_CONSTRAINTS
+        if not constraints.is_file() or not runner_constraints.is_file():
+            raise FileNotFoundError(f"managed ASV constraints file is missing: {relative}")
+        environment["PIP_CONSTRAINT"] = str(constraints)
         completed = subprocess.run(
-            ["asv", *command, "--config", str(config_path)],
+            [sys.executable, "-m", "asv", *command, "--config", str(config_path)],
             cwd=repository,
             env=environment,
         )
         return completed.returncode
     finally:
         config_path.unlink(missing_ok=True)
+
+
+def _safe_evidence_path(repository: Path, path: Path) -> None:
+    """Reject symlink components under the managed repository before writing."""
+    validate_path(path, root=repository.resolve())
 
 
 def _write_plan_record(
@@ -515,6 +586,7 @@ def _write_plan_record(
     source_config: Path,
     append_samples: bool,
     tool_versions: dict[str, str | None],
+    evidence_root: Path | None = None,
 ) -> tuple[Path, str]:
     """Retain one immutable effective campaign plan and return its digest."""
 
@@ -528,14 +600,19 @@ def _write_plan_record(
     canonical = json.dumps(plan, sort_keys=True, separators=(",", ":")).encode("utf-8")
     digest = hashlib.sha256(canonical).hexdigest()
     path = (
-        repository.resolve() / ".asv" / "feregion-plans" / campaign.campaign_id / f"{digest}.json"
+        measurement_root(repository, evidence_root)
+        / "feregion-plans"
+        / campaign.campaign_id
+        / f"{digest}.json"
     )
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_evidence_path(repository, path)
     payload = {"schema_version": 1, "plan_sha256": digest, "plan": plan}
     encoded = json.dumps(payload, indent=2, sort_keys=True) + "\n"
-    if path.exists() and path.read_text(encoding="utf-8") != encoded:
-        raise RuntimeError(f"content-addressed campaign plan changed unexpectedly: {path}")
-    path.write_text(encoded, encoding="utf-8")
+    if path.exists():
+        if path.read_text(encoding="utf-8") != encoded:
+            raise RuntimeError(f"content-addressed campaign plan changed unexpectedly: {path}")
+    else:
+        write_text(path, encoded, root=repository.resolve())
     return path, digest
 
 
@@ -544,10 +621,16 @@ def _observed_runner_versions(
     commit: str,
     *,
     environments: Sequence[str],
+    evidence_root: Path | None = None,
 ) -> tuple[str, ...]:
     """Return runner versions observed for the campaign's expected environments."""
 
-    root = repository.resolve() / ".asv" / "feregion-environments" / commit
+    root = (
+        measurement_root(repository, evidence_root)
+        / "feregion-environments"
+        / component(commit)
+    )
+    validate_tree(root, root=repository.resolve())
     expected = set(environments)
     versions: set[str] = set()
     if not root.is_dir():
@@ -565,6 +648,81 @@ def _observed_runner_versions(
     return tuple(sorted(versions))
 
 
+def _fresh_result_bindings(
+    results_dir: Path, *, commit: str, run_id: str, existing_paths: set[Path]
+) -> dict[str, Any]:
+    """Bind only new result files to markers created by this invocation.
+
+    Updating or appending to existing ASV files can mix measurement sessions;
+    those files are deliberately not certified. The operator must retain old
+    evidence separately and run against a fresh result namespace. Concurrent
+    external ASV writers to this namespace are unsupported.
+    """
+    validate_tree(results_dir)
+    candidates: dict[str, list[tuple[Path, dict[str, Any]]]] = {}
+    for path in sorted(results_dir.glob("*/*.json")):
+        if path in existing_paths:
+            continue
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(payload, dict) or payload.get("commit_hash") != commit:
+            continue
+        environment = payload.get("env_name")
+        if not isinstance(environment, str) or not environment:
+            continue
+        candidates.setdefault(environment, []).append((path, payload))
+    bindings: dict[str, Any] = {}
+    for environment, files in candidates.items():
+        if len(files) != 1:
+            continue
+        path, _ = files[0]
+        env_digest = hashlib.sha256(environment.encode()).hexdigest()[:16]
+        env_path = (
+            results_dir.parent / "feregion-environments" / component(commit) / f"{env_digest}.json"
+        )
+        validate_path(env_path)
+        try:
+            observed = json.loads(env_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if (
+            not isinstance(observed, dict)
+            or observed.get("valid") is not True
+            or observed.get("managed") is not True
+            or observed.get("run_id") != run_id
+            or observed.get("commit") != commit
+            or observed.get("environment") != environment
+        ):
+            continue
+        root = results_dir.parent / "feregion-state" / component(commit) / component(environment)
+        validate_tree(root)
+        markers = {}
+        for marker_path in sorted(root.glob("*/*.json")):
+            try:
+                marker = json.loads(marker_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if (
+                isinstance(marker, dict)
+                and marker.get("schema_version") == 2
+                and marker.get("run_id") == run_id
+                and marker.get("commit") == commit
+                and marker.get("environment") == environment
+            ):
+                markers[marker_path.relative_to(root).as_posix()] = _sha256(marker_path)
+        if markers:
+            bindings[path.relative_to(results_dir).as_posix()] = {
+                "sha256": _sha256(path),
+                "machine": path.parent.name,
+                "environment": environment,
+                "markers": markers,
+                "environment_sha256": _sha256(env_path),
+            }
+    return bindings
+
+
 def _write_run_record(
     campaign: Campaign,
     revision: ResolvedRevision,
@@ -575,25 +733,32 @@ def _write_run_record(
     plan_path: Path,
     plan_sha256: str,
     tool_versions: dict[str, str | None],
+    run_id: str | None = None,
+    result_bindings: dict[str, Any] | None = None,
+    evidence_root: Path | None = None,
+    command: Sequence[str] | None = None,
 ) -> Path:
     """Retain one revision-run outcome for failures that precede benchmark JSON."""
 
     path = (
-        repository.resolve()
-        / ".asv"
+        measurement_root(repository, evidence_root)
         / "feregion-runs"
         / campaign.campaign_id
-        / f"{revision.commit}.json"
+        / f"{component(revision.commit)}.json"
     )
-    path.parent.mkdir(parents=True, exist_ok=True)
+    _safe_evidence_path(repository, path)
     observed_runner_versions = _observed_runner_versions(
         repository,
         revision.commit,
         environments=expected_environment_names(campaign.environment_profile),
+        evidence_root=evidence_root,
     )
     observed_runner = observed_runner_versions[0] if len(observed_runner_versions) == 1 else None
     payload = {
-        "schema_version": 2,
+        "schema_version": 3 if evidence_root is not None else 2,
+        "command": list(command) if command is not None else None,
+        "run_id": run_id,
+        "result_bindings": result_bindings or {},
         "campaign_id": campaign.campaign_id,
         "requested_revision": revision.requested,
         "commit": revision.commit,
@@ -615,7 +780,9 @@ def _write_run_record(
         "operator_asv_runner_version": tool_versions.get("asv_runner_version"),
         "observed_asv_runner_versions": list(observed_runner_versions),
     }
-    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_text(
+        path, json.dumps(payload, indent=2, sort_keys=True) + "\n", root=repository.resolve()
+    )
     return path
 
 
@@ -626,6 +793,7 @@ def check_release_campaign(
     repository: Path,
     machine: str | None = None,
     output: Path | None = None,
+    session_id: str | None = None,
 ) -> tuple[RegressionDecision, Path]:
     """Evaluate one two-revision release campaign from retained ASV evidence.
 
@@ -642,20 +810,83 @@ def check_release_campaign(
         raise ValueError("check requires the lookup_geographic_numbers benchmark case")
 
     repository = repository.resolve()
-    records = collect_asv_evidence(
-        repository / ".asv" / "results",
-        campaign_id=campaign.campaign_id,
-        revisions=resolved_revisions,
-        cases=campaign.cases,
-        load_sizes=campaign.load_sizes,
-        machine=machine,
-        environments=expected_environment_names(campaign.environment_profile),
-    )
     evidence_path = output or (
-        repository / "dist" / "benchmarks" / f"{campaign.campaign_id}-evidence.json"
+        repository
+        / "dist"
+        / "benchmarks"
+        / f"{campaign.campaign_id}-{session_id or 'legacy'}-evidence.json"
     )
-    evidence_path.parent.mkdir(parents=True, exist_ok=True)
+    if session_id is not None:
+        evidence_session.session_root(repository, session_id)
+    # An explicit output may be outside the repository, but cannot redirect
+    # through links or replace retained measurement evidence.
+    validate_path(evidence_path, root=repository if output is None else None)
+    if evidence_path.absolute().is_relative_to(repository / ".asv"):
+        raise ValueError("normalized evidence output must be outside retained ASV evidence")
+    root = repository / ".asv"
+    problem = None
+    if session_id is None:
+        problem = "explicit sealed --session required; shared history is diagnostic only"
+    else:
+        root = evidence_session.session_root(repository, session_id)
+        try:
+            evidence_session.verify(
+                root,
+                campaign_id=campaign.campaign_id,
+                commits=[item.commit for item in resolved_revisions],
+            )
+        except ValueError as exc:
+            problem = str(exc)
+    try:
+        records = (
+            collect_asv_evidence(
+                root / "results",
+                campaign_id=campaign.campaign_id,
+                revisions=resolved_revisions,
+                cases=campaign.cases,
+                load_sizes=campaign.load_sizes,
+                machine=machine,
+                environments=expected_environment_names(campaign.environment_profile),
+            )
+            if problem is None or session_id is None
+            else []
+        )
+    except (ValueError, TypeError, KeyError, IndexError, OverflowError) as exc:
+        records = []
+        problem = f"invalid retained measurement: {exc}"
+    if problem is None and session_id is not None:
+        # Detect accidental changes between the initial seal check and collection.
+        try:
+            evidence_session.verify(
+                root,
+                campaign_id=campaign.campaign_id,
+                commits=[item.commit for item in resolved_revisions],
+            )
+        except ValueError as exc:
+            problem = str(exc)
     write_evidence(evidence_path, records)
+    if problem is not None:
+        return RegressionDecision(False, False, (), problem), evidence_path
+    expected_contract = {
+        "campaign_id": campaign.campaign_id,
+        "profile": campaign.environment_profile,
+        "machine_policy": campaign.machine_policy,
+        "revisions": [item.commit for item in resolved_revisions],
+        "cases": sorted(campaign.cases),
+        "load_sizes": sorted(campaign.load_sizes),
+    }
+    for record in records:
+        if record.release_context is None:
+            continue
+        contract = json.loads(record.release_context.contract)
+        if any(contract.get(key) != value for key, value in expected_contract.items()):
+            return RegressionDecision(
+                False, False, (), "selected session does not match requested campaign contract"
+            ), evidence_path
+        if contract["machine"]["machine"] != record.machine:
+            return RegressionDecision(
+                False, False, (), "result machine identity disagrees with storage context"
+            ), evidence_path
     baseline = [record for record in records if record.revision == resolved_revisions[0].commit]
     candidate = [record for record in records if record.revision == resolved_revisions[1].commit]
     required_loads = tuple(size for size in campaign.load_sizes if size >= 10_000)
@@ -681,10 +912,14 @@ def _parser() -> argparse.ArgumentParser:
             ),
         )
 
-    for name in ("plan", "compare", "report"):
-        add_campaign_arguments(subparsers.add_parser(name))
+    add_campaign_arguments(subparsers.add_parser("plan"))
+    for name in ("compare", "report"):
+        command = subparsers.add_parser(name)
+        add_campaign_arguments(command)
+        command.add_argument("--session", help="sealed session for a separate diagnostic report")
     run = subparsers.add_parser("run")
     add_campaign_arguments(run)
+    run.add_argument("--session", help="new qualifying session identifier (generated if omitted)")
     run.add_argument("--repetitions", type=int)
     run.add_argument("--rounds", type=int)
     run.add_argument(
@@ -694,15 +929,179 @@ def _parser() -> argparse.ArgumentParser:
     )
     check = subparsers.add_parser("check")
     add_campaign_arguments(check)
+    check.add_argument("--session", help="exact sealed release session identifier")
     check.add_argument("--machine")
     check.add_argument("--output", type=Path)
     return parser
+
+
+def _execute_campaign(
+    campaign: Campaign,
+    args: argparse.Namespace,
+    repository: Path,
+    resolved_revisions: Sequence[ResolvedRevision],
+    root: Path | None,
+) -> int:
+    """Execute the retained plan serially; return failure without granting eligibility."""
+    tool_versions = benchmark_tool_versions()
+    expected = {
+        "asv_version": SUPPORTED_ASV_VERSION,
+        "asv_runner_version": SUPPORTED_RUNNER_VERSION,
+    }
+    if tool_versions != expected:
+        print(
+            f"Unsupported benchmark operator: expected {expected}, observed {tool_versions}; "
+            "run with the locked benchmark group",
+            file=sys.stderr,
+        )
+        return 2
+    plan_path, plan_sha256 = _write_plan_record(
+        campaign,
+        repository=repository,
+        resolved_revisions=resolved_revisions,
+        source_config=args.config,
+        append_samples=args.append_samples,
+        tool_versions=tool_versions,
+        evidence_root=root,
+    )
+    for revision in resolved_revisions:
+        command: list[str] = [
+            "run",
+            revision.asv_run_selector,
+            "--bench",
+            benchmark_regex(campaign),
+        ]
+        command.extend(["--attribute", f"repeat={campaign.repetitions}"])
+        command.extend(["--attribute", f"rounds={campaign.rounds}"])
+        if campaign.record_samples:
+            command.append("--record-samples")
+        if args.append_samples:
+            command.append("--append-samples")
+        run_id = uuid.uuid4().hex
+        results_dir = (root or repository.resolve() / ".asv") / "results"
+        existing_paths = set(results_dir.glob("*/*.json"))
+        status = _run_asv(
+            campaign,
+            command,
+            repository=repository,
+            resolved_revisions=resolved_revisions,
+            run_id=run_id,
+            evidence_root=root,
+        )
+        bindings = (
+            _fresh_result_bindings(
+                results_dir, commit=revision.commit, run_id=run_id, existing_paths=existing_paths
+            )
+            if status == 0 and not args.append_samples
+            else {}
+        )
+        _write_run_record(
+            campaign,
+            revision,
+            repository=repository,
+            returncode=status,
+            append_samples=args.append_samples,
+            plan_path=plan_path,
+            plan_sha256=plan_sha256,
+            tool_versions=tool_versions,
+            run_id=run_id,
+            result_bindings=bindings,
+            evidence_root=root,
+            command=command,
+        )
+        if status != 0:
+            return status
+        if root is not None and not bindings:
+            return 2
+    return 0
+
+
+@contextlib.contextmanager
+def _diagnostic_lock(repository: Path) -> Iterator[None]:
+    """Serialize diagnostic consumers with managed measurement and report writers."""
+    lock = repository / ".asv" / "feregion-measurement.lock"
+    _safe_evidence_path(repository, lock)
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with lock.open("x", encoding="utf-8") as stream:
+            stream.write(f"pid={os.getpid()} diagnostic\n")
+    except FileExistsError as exc:
+        raise SystemExit("managed benchmark measurement lock exists; inspect active owner") from exc
+    try:
+        yield
+    finally:
+        lock.unlink()
+
+
+def _diagnostic_report_or_compare(
+    campaign: Campaign,
+    args: argparse.Namespace,
+    repository: Path,
+    resolved_revisions: Sequence[ResolvedRevision],
+) -> int:
+    """Render an explicitly selected session or compare shared diagnostic measurements."""
+    if args.command in {"compare", "report"} and args.session is not None:
+        selected = evidence_session.session_root(repository, args.session)
+        evidence_session.verify(
+            selected,
+            campaign_id=campaign.campaign_id,
+            commits=[item.commit for item in resolved_revisions],
+            diagnostic=True,
+        )
+        # Publish/compare may create ASV metadata. Only pass a disposable copy to
+        # those commands; the immutable authority set is never a reporting workspace.
+        report_root = repository / ".asv" / "feregion-session-reports" / args.session
+        validate_tree(report_root / "html", root=repository)
+        _safe_evidence_path(repository, report_root / "source-session.json")
+        report_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="projection-", dir=report_root) as directory:
+            projection = Path(directory)
+            shutil.copytree(selected / "results", projection / "results")
+            command = (
+                ["compare", resolved_revisions[0].commit, resolved_revisions[1].commit]
+                if args.command == "compare"
+                else ["publish", "--no-pull"]
+            )
+            status = _run_asv(
+                campaign,
+                command,
+                repository=repository,
+                resolved_revisions=resolved_revisions,
+                evidence_root=projection,
+                report_root=report_root / "html",
+            )
+            if status == 0 and args.command == "report":
+                write_text(
+                    report_root / "source-session.json",
+                    json.dumps(
+                        {
+                            "session": args.session,
+                            "manifest_sha256": _sha256(selected / "session.json"),
+                        },
+                        indent=2,
+                    )
+                    + "\n",
+                    root=repository,
+                )
+            return status
+    if args.command == "compare":
+        if len(resolved_revisions) != 2:
+            raise SystemExit("compare requires exactly two campaign revisions")
+        return _run_asv(
+            campaign,
+            ["compare", resolved_revisions[0].commit, resolved_revisions[1].commit],
+            repository=repository,
+            resolved_revisions=resolved_revisions,
+        )
+    raise SystemExit("unscoped report: use python -m benchmarks.release_workflow report")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the campaign operator CLI."""
 
     args = _parser().parse_args(argv)
+    if args.command == "report" and args.session is None:
+        raise SystemExit("unscoped report: use python -m benchmarks.release_workflow report")
     campaign = Campaign.from_toml(args.config)
     try:
         campaign = campaign.with_explicit_baseline(args.baseline)
@@ -733,56 +1132,50 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "run":
         if args.append_samples and not campaign.record_samples:
             raise SystemExit("--append-samples requires record_samples=true")
-        tool_versions = benchmark_tool_versions()
-        plan_path, plan_sha256 = _write_plan_record(
-            campaign,
-            repository=repository,
-            resolved_revisions=resolved_revisions,
-            source_config=args.config,
-            append_samples=args.append_samples,
-            tool_versions=tool_versions,
-        )
-        for revision in resolved_revisions:
-            command: list[str] = [
-                "run",
-                revision.asv_run_selector,
-                "--bench",
-                benchmark_regex(campaign),
-            ]
-            command.extend(["--attribute", f"repeat={campaign.repetitions}"])
-            command.extend(["--attribute", f"rounds={campaign.rounds}"])
-            if campaign.record_samples:
-                command.append("--record-samples")
-            if args.append_samples:
-                command.append("--append-samples")
-            status = _run_asv(
-                campaign,
-                command,
-                repository=repository,
-                resolved_revisions=resolved_revisions,
+        qualifying = campaign.campaign_id == RELEASE_COMPARISON_CAMPAIGN_ID
+        if qualifying and (args.append_samples or not campaign.record_samples):
+            raise SystemExit(
+                "qualifying release runs require fresh recorded samples; append is diagnostic only"
             )
-            _write_run_record(
-                campaign,
-                revision,
-                repository=repository,
-                returncode=status,
-                append_samples=args.append_samples,
-                plan_path=plan_path,
-                plan_sha256=plan_sha256,
-                tool_versions=tool_versions,
-            )
-            if status != 0:
-                return status
-        return 0
-    if args.command == "compare":
-        if len(resolved_revisions) != 2:
-            raise SystemExit("compare requires exactly two campaign revisions")
-        return _run_asv(
-            campaign,
-            ["compare", resolved_revisions[0].commit, resolved_revisions[1].commit],
-            repository=repository,
-            resolved_revisions=resolved_revisions,
+        if args.session is not None and not qualifying:
+            raise SystemExit("--session is reserved for qualifying release campaigns")
+        root = (
+            evidence_session.session_root(repository, args.session or uuid.uuid4().hex)
+            if qualifying
+            else None
         )
+        lock = repository / ".asv" / "feregion-measurement.lock"
+        _safe_evidence_path(repository, lock)
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with lock.open("x", encoding="utf-8") as stream:
+                stream.write(f"pid={os.getpid()}\n")
+        except FileExistsError as exc:
+            raise SystemExit(
+                "managed benchmark measurement lock exists; inspect active owner before recovery"
+            ) from exc
+        started = False
+        status = 2
+        try:
+            if root is not None:
+                evidence_session.begin(
+                    root,
+                    campaign_id=campaign.campaign_id,
+                    commits=[item.commit for item in resolved_revisions],
+                )
+                started = True
+                print(f"Release evidence session: {root.name}", flush=True)
+            status = _execute_campaign(campaign, args, repository, resolved_revisions, root)
+            return status
+        finally:
+            try:
+                if started and root is not None:
+                    evidence_session.finish(root, successful=status == 0)
+            finally:
+                lock.unlink()
+    if args.command in {"compare", "report"}:
+        with _diagnostic_lock(repository):
+            return _diagnostic_report_or_compare(campaign, args, repository, resolved_revisions)
     if args.command == "check":
         try:
             decision, evidence_path = check_release_campaign(
@@ -791,6 +1184,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 repository=repository,
                 machine=args.machine,
                 output=args.output,
+                session_id=args.session,
             )
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
@@ -802,17 +1196,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             "reason": decision.reason,
             "comparisons": [asdict(item) for item in decision.comparisons],
             "evidence": str(evidence_path),
+            "session": args.session,
         }
         print(json.dumps(payload, indent=2, sort_keys=True))
         if not decision.complete:
             return 2
         return 1 if decision.triggered else 0
-    return _run_asv(
-        campaign,
-        ["publish"],
-        repository=repository,
-        resolved_revisions=resolved_revisions,
-    )
+    raise SystemExit("unscoped report: use python -m benchmarks.release_workflow report")
 
 
 if __name__ == "__main__":

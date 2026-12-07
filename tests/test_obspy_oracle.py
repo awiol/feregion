@@ -1,12 +1,17 @@
 """Development-only comparison with the installed ObsPy implementation."""
 
+import os
+
 import numpy as np
 import pytest
 
 import feregion
 
 pytestmark = [pytest.mark.integration, pytest.mark.obspy]
-obspy = pytest.importorskip("obspy", reason="ObsPy is a development-only oracle")
+if os.environ.get("FEREGION_REQUIRE_REFERENCE") == "1":
+    import obspy  # noqa: F401 - fail collection when the required oracle is absent
+else:
+    pytest.importorskip("obspy", reason="ObsPy is a development-only oracle")
 
 
 def test_random_fractional_points_match_obspy_reference() -> None:

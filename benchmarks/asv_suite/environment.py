@@ -6,6 +6,7 @@ import importlib
 import importlib.metadata
 import json
 import os
+import platform
 import subprocess
 import sys
 import traceback
@@ -14,6 +15,9 @@ from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
+
+from .contracts import SUPPORTED_RUNNER_VERSION
+from .managed_paths import component, worker_evidence_root, write_text
 
 
 class EnvironmentIntegrityError(RuntimeError):
@@ -90,7 +94,12 @@ def _environment_record_path(environment: str | None) -> Path | None:
     if not conf_dir or not commit or not environment:
         return None
     digest = sha256(environment.encode("utf-8")).hexdigest()[:16]
-    return Path(conf_dir) / ".asv" / "feregion-environments" / commit / f"{digest}.json"
+    return (
+        worker_evidence_root(conf_dir)
+        / "feregion-environments"
+        / component(commit)
+        / f"{digest}.json"
+    )
 
 
 def _write_environment_record(report: EnvironmentVerification) -> None:
@@ -99,19 +108,24 @@ def _write_environment_record(report: EnvironmentVerification) -> None:
     path = _environment_record_path(report.environment)
     if path is None:
         return
-    path.parent.mkdir(parents=True, exist_ok=True)
     payload = report.to_json()
     payload.update(
         {
             "schema_version": 1,
+            "run_id": os.environ.get("FEREGION_BENCHMARK_RUN_ID"),
             "commit": os.environ.get("ASV_COMMIT"),
             "python_executable": sys.executable,
             "python_version": sys.version,
+            "platform": platform.platform(),
+            "machine": platform.machine(),
+            "installed_dependencies": {
+                dist.metadata["Name"].lower().replace("_", "-"): dist.version
+                for dist in importlib.metadata.distributions()
+                if dist.metadata.get("Name") and dist.metadata["Name"].lower() != "feregion"
+            },
         }
     )
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    write_text(path, json.dumps(payload, indent=2, sort_keys=True) + "\n")
 
 
 def _import_diagnostics(requested: dict[str, str]) -> tuple[dict[str, str], list[str]]:
@@ -221,6 +235,13 @@ def verify_benchmark_environment() -> EnvironmentVerification:
         asv_runner_version = importlib.metadata.version("asv-runner")
     except importlib.metadata.PackageNotFoundError:
         asv_runner_version = None
+
+    if asv_runner_version != SUPPORTED_RUNNER_VERSION:
+        failures.append(
+            f"asv-runner requested {SUPPORTED_RUNNER_VERSION}, "
+            f"observed {asv_runner_version or 'not installed'}; "
+            "recreate the managed ASV environment with the maintained pip constraints"
+        )
 
     imports, import_failures = _import_diagnostics(requested)
     failures.extend(import_failures)

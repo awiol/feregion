@@ -7,6 +7,9 @@ import json
 from dataclasses import dataclass
 from typing import Final
 
+SUPPORTED_ASV_VERSION: Final = "0.6.6"
+SUPPORTED_RUNNER_VERSION: Final = "0.3.1"
+
 STANDARD_LOAD_SIZES: Final[tuple[int, ...]] = (
     1,
     2,

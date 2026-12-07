@@ -24,6 +24,11 @@ import feregion
 from feregion._default import get_default_lookup
 from feregion.core import _integer_region_array
 
+if __package__:
+    from .asv_suite.managed_paths import write_diagnostic_output
+else:
+    from asv_suite.managed_paths import write_diagnostic_output
+
 try:
     import pandas as pd
 
@@ -306,8 +311,11 @@ def main() -> int:
             "pandas stage timings intentionally include DataFrame.copy in assignment cases",
         ],
     }
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_diagnostic_output(
+        args.output,
+        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        repository=Path(__file__).resolve().parents[1],
+    )
     return 0
 
 

@@ -34,7 +34,7 @@ requirement.
 6. Improve multi-machine evidence handling without combining incomparable hosts into a
    release decision.
 7. Define the durable retention/location policy for evidence handoff archives and the
-   preservation-set source directories. The handoff command exports results, state, run, plan, environment, report,
+   preservation-set source directories. The handoff command exports results, sealed sessions, state, run, plan, environment, report,
    normalized, predecessor, and configuration evidence; repository
    policy still needs to define where long-lived archives are stored and pruned.
 

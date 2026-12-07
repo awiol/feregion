@@ -27,6 +27,7 @@ jobs:
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     env:
       UV_PYTHON: ${{ matrix.python-version }}
+      FEREGION_REQUIRE_REFERENCE: "1"
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,6 +55,7 @@ jobs:
     timeout-minutes: 25
     env:
       UV_PYTHON: "3.13"
+      FEREGION_REQUIRE_REFERENCE: "1"
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -96,13 +98,16 @@ jobs:
       - name: Run benchmark contract tests with ASV installed
         run: >-
           uv run --locked --group benchmark pytest -q
-          tests/test_asv_benchmark_contract.py
+          tests/test_asv_benchmark_contract.py tests/test_07_b4_history.py tests/test_07_b5_runner.py
+          tests/test_07_b8_review.py tests/test_07_b9_containment.py
       - name: Validate project-owned current campaign plan
         run: >-
           uv run --locked --group benchmark python -m benchmarks.campaign plan
           benchmarks/campaigns/smoke.toml
       - name: Validate ASV benchmark suite
         run: uv run --locked --group benchmark asv check
+        env:
+          PIP_CONSTRAINT: ${{ github.workspace }}/benchmarks/constraints/runner.txt
 
 
   minimum-dependencies:
@@ -157,6 +162,11 @@ jobs:
           python -c "import pathlib, tarfile; p=next(pathlib.Path('dist').glob('*.tar.gz'));
           a=tarfile.open(p); names=a.getnames();
           assert any(n.endswith('/AI_PROVENANCE.md') for n in names), names"
+      - name: Verify source handoff to sdist parity
+        run: |
+          uv run --locked python -m tools.export_repository --output "$RUNNER_TEMP/feregion-source.zip"
+          python -m zipfile -e "$RUNNER_TEMP/feregion-source.zip" "$RUNNER_TEMP/feregion-source"
+          uv run --locked python -m tools.verify_sdist "$RUNNER_TEMP/feregion-source/feregion" "$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
       - name: Verify wheel in an isolated environment
         run: >-
           uv run --locked python -m tools.verify_wheel

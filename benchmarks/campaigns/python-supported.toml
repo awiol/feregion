@@ -1,6 +1,6 @@
 [campaign]
 id = "python-supported"
-purpose = "Measure HEAD across the supported CPython versions with fixed NumPy and pandas versions."
+purpose = "Measure HEAD across the supported CPython versions with explicit dependency strata; only same-pair comparisons isolate interpreter effects."
 revisions = ["HEAD"]
 cases = ["lookup_geographic_numbers", "lookup_seismic_numbers"]
 load_sizes = [10000, 100000, 1000000]

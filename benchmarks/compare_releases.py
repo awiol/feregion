@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
+
+from .asv_suite.managed_paths import write_diagnostic_output
+from .standalone_validation import index_loads, validate_summary
 
 DEFAULT_THRESHOLD = 0.25
 _REQUIRED_ENVIRONMENT_FIELDS = (
@@ -41,14 +45,14 @@ def _matching_context(baseline: dict[str, Any], candidate: dict[str, Any]) -> No
     for field in _REQUIRED_ENVIRONMENT_FIELDS:
         left = baseline["environment"].get(field)
         right = candidate["environment"].get(field)
-        if left != right:
+        if left is None or right is None or left != right:
             raise ReleaseBenchmarkError(
                 f"benchmark environment differs for {field}: baseline={left!r}, candidate={right!r}"
             )
     for field in _REQUIRED_WORKLOAD_FIELDS:
         left = baseline["workload"].get(field)
         right = candidate["workload"].get(field)
-        if left != right:
+        if left is None or right is None or left != right:
             raise ReleaseBenchmarkError(
                 f"benchmark workload differs for {field}: baseline={left!r}, candidate={right!r}"
             )
@@ -57,7 +61,13 @@ def _matching_context(baseline: dict[str, Any], candidate: dict[str, Any]) -> No
 def _batch_rows(report: dict[str, Any]) -> dict[int, dict[str, Any]]:
     """Index geographical batch benchmark rows by point count."""
 
-    return {int(row["points"]): row for row in report["batch"]}
+    try:
+        rows = index_loads(report["batch"])
+        for load, row in rows.items():
+            validate_summary(row, operations=load, strict=report.get("schema_version") == 8)
+        return rows
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        raise ReleaseBenchmarkError(f"invalid standalone batch evidence: {exc}") from exc
 
 
 def compare_reports(
@@ -73,13 +83,33 @@ def compare_reports(
     Reports must come from the same recorded environment and workload contract.
     """
 
-    if not 0 < threshold < 1:
+    if type(threshold) not in (int, float) or not 0 < threshold < 1:
         raise ReleaseBenchmarkError("threshold must be between 0 and 1")
+    if baseline.get("schema_version") != candidate.get("schema_version"):
+        raise ReleaseBenchmarkError("standalone report schemas differ")
+    if baseline.get("schema_version") not in {4, 5, 6, 7, 8}:
+        raise ReleaseBenchmarkError("unsupported standalone report schema")
+    before_version = baseline.get("environment", {}).get("feregion")
+    after_version = candidate.get("environment", {}).get("feregion")
+    if (
+        not isinstance(before_version, str)
+        or not before_version
+        or not isinstance(after_version, str)
+        or not after_version
+        or before_version == after_version
+    ):
+        raise ReleaseBenchmarkError(
+            "release diagnostics require distinct package version identities"
+        )
     _matching_context(baseline, candidate)
+    if baseline["workload"].get("geographic_api") != candidate["workload"].get("geographic_api"):
+        raise ReleaseBenchmarkError("geographic API timing methodology differs")
 
     baseline_rows = _batch_rows(baseline)
     candidate_rows = _batch_rows(candidate)
-    sizes = sorted(set(baseline_rows) & set(candidate_rows))
+    if set(baseline_rows) != set(candidate_rows):
+        raise ReleaseBenchmarkError("standalone batch load sets differ; no complete comparison")
+    sizes = sorted(baseline_rows)
     sizes = [size for size in sizes if size >= 10_000]
     if len(sizes) < 2:
         raise ReleaseBenchmarkError("comparison requires at least two batch sizes >= 10,000")
@@ -87,10 +117,13 @@ def compare_reports(
     rows: list[dict[str, Any]] = []
     slowed_sizes: list[int] = []
     for size in sizes:
-        baseline_rate = float(baseline_rows[size]["median_operations_per_second"])
-        candidate_rate = float(candidate_rows[size]["median_operations_per_second"])
-        if baseline_rate <= 0 or candidate_rate <= 0:
-            raise ReleaseBenchmarkError("throughput values must be positive")
+        baseline_rate = baseline_rows[size]["median_operations_per_second"]
+        candidate_rate = candidate_rows[size]["median_operations_per_second"]
+        if any(
+            type(rate) not in (int, float) or not math.isfinite(rate) or rate <= 0
+            for rate in (baseline_rate, candidate_rate)
+        ):
+            raise ReleaseBenchmarkError("throughput values must be finite positive numbers")
         ratio = candidate_rate / baseline_rate
         slowdown = 1.0 - ratio
         crossed = slowdown > threshold
@@ -114,6 +147,7 @@ def compare_reports(
     ]
     return {
         "schema_version": 1,
+        "authority": "diagnostic-only",
         "baseline_version": baseline["environment"]["feregion"],
         "candidate_version": candidate["environment"]["feregion"],
         "threshold_fraction": threshold,
@@ -132,6 +166,8 @@ def render_markdown(comparison: dict[str, Any]) -> str:
 
     lines = [
         "# feregion release benchmark comparison",
+        "",
+        "Diagnostic only; this report cannot qualify an ASV release gate.",
         "",
         f"Baseline: `{comparison['baseline_version']}`",
         f"Candidate: `{comparison['candidate_version']}`",
@@ -182,8 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         text = render_markdown(comparison)
     if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(text, encoding="utf-8")
+        write_diagnostic_output(args.output, text, repository=Path(__file__).resolve().parents[1])
     print(text, end="")
     if args.fail_on_trigger and comparison["review_triggered"]:
         return 3

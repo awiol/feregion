@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from importlib.resources import files
 from threading import Lock
+from typing import IO
 
 import numpy as np
 import numpy.typing as npt
@@ -36,19 +37,28 @@ def load_packaged_assets() -> AssetBundle:
         return cached
 
 
+def _load_array(stream: IO[bytes], name: str) -> np.ndarray:
+    """Load one NPY array, closing a mistaken NPZ archive before rejecting it."""
+    value = np.load(stream, allow_pickle=False)
+    if not isinstance(value, np.ndarray):
+        value.close()
+        raise DataFileError(f"invalid packaged array format: {name}; expected NPY")
+    return value
+
+
 def _read_packaged_assets() -> AssetBundle:
     """Read and validate packaged assets without applying cache policy."""
 
     data = files("feregion").joinpath("data")
     try:
         with data.joinpath("fe_table.npy").open("rb") as stream:
-            table = np.load(stream, allow_pickle=False)
+            table = _load_array(stream, "fe_table.npy")
         with data.joinpath("fe_names.npy").open("rb") as stream:
-            names = np.load(stream, allow_pickle=False)
+            names = _load_array(stream, "fe_names.npy")
         with data.joinpath("fe_seismic_by_geographic.npy").open("rb") as stream:
-            seismic_by_geographic = np.load(stream, allow_pickle=False)
+            seismic_by_geographic = _load_array(stream, "fe_seismic_by_geographic.npy")
         with data.joinpath("fe_seismic_names.npy").open("rb") as stream:
-            seismic_names = np.load(stream, allow_pickle=False)
+            seismic_names = _load_array(stream, "fe_seismic_names.npy")
     except FileNotFoundError as exc:
         raise DataFileError("packaged Flinn-Engdahl lookup data is missing") from exc
     except (OSError, ValueError, EOFError) as exc:

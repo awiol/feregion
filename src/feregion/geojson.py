@@ -80,14 +80,17 @@ def regions_geojson(
             explicit lookup engine without hierarchy data.
     """
 
-    if level not in {"geographic", "seismic"}:
+    if not isinstance(level, str) or level not in {"geographic", "seismic"}:
         raise RegionLevelError("level must be 'geographic' or 'seismic'")
     selected_properties = _validate_properties(level, properties)
-    if label not in {None, "number", "name", "number-name"}:
+    if label is not None and (
+        not isinstance(label, str) or label not in {"number", "name", "number-name"}
+    ):
         raise GeoJSONOptionError("label must be None, 'number', 'name', or 'number-name'")
 
     try:
-        from shapely.geometry import box, mapping
+        from shapely.geometry import MultiPolygon, Polygon, box, mapping
+        from shapely.geometry.polygon import orient
         from shapely.ops import unary_union
     except ImportError as exc:
         raise GeoJSONDependencyError(
@@ -110,6 +113,10 @@ def regions_geojson(
     features: list[dict[str, Any]] = []
     for number in sorted(rectangles):
         geometry = unary_union(rectangles[number])
+        if isinstance(geometry, Polygon):
+            geometry = orient(geometry, sign=1.0)
+        elif isinstance(geometry, MultiPolygon):
+            geometry = MultiPolygon([orient(part, sign=1.0) for part in geometry.geoms])
         feature_properties = _feature_properties(
             engine,
             level=level,
@@ -170,7 +177,14 @@ def _properties_for_level(level: RegionLevel) -> tuple[str, ...]:
 def _validate_properties(level: RegionLevel, properties: Sequence[str]) -> tuple[str, ...]:
     """Validate property names while preserving caller-specified order."""
 
-    selected = tuple(properties)
+    if isinstance(properties, str):
+        raise GeoJSONOptionError("GeoJSON properties must be a sequence of names")
+    try:
+        selected = tuple(properties)
+    except TypeError as exc:
+        raise GeoJSONOptionError("GeoJSON properties must be a sequence of names") from exc
+    if any(not isinstance(name, str) for name in selected):
+        raise GeoJSONOptionError("GeoJSON property names must be strings")
     if len(set(selected)) != len(selected):
         raise GeoJSONOptionError("GeoJSON properties must not contain duplicates")
     allowed = _properties_for_level(level)

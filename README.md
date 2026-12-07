@@ -117,7 +117,9 @@ primarily useful when the caller already owns separate arrays rather than when a
 matrix would have to be split only for the call.
 
 Scalar lookup accepts Python integer/float values and NumPy integer/floating
-scalars. Boolean values are rejected at runtime. Direct geographical
+scalars. Boolean scalar values and Boolean coordinate-array dtypes are rejected.
+Actively masked NumPy coordinate arrays and region-number arrays are rejected;
+all-false masks are accepted. Array dtype validation occurs after array coercion. Direct geographical
 number-to-name and geographical-to-seismic operations accept only identifiers
 that are active in the lookup table; retired identifiers 172, 299, and 550 are
 not valid direct geographical inputs even though historical name slots are
@@ -152,6 +154,10 @@ seismic data.
 ## pandas
 
 ```python
+import pandas as pd
+
+frame = pd.DataFrame({"longitude": [12.0, -60.0], "latitude": [48.0, -30.0]})
+
 from feregion.pandas import lookup_dataframe
 
 result = lookup_dataframe(frame)

@@ -82,7 +82,9 @@ Throughput-capable normalized records retain operation count and
 `operations_per_second = operations / statistic_seconds`. Environment-integrity checks
 verify requested-versus-installed dependencies and `pip check` before accepted timing.
 The observed `asv-runner` version from the timed environment is retained separately from
-the operator ASV identity.
+the operator ASV identity. The managed campaign applies the runner pin in the timed
+installer and uses a runner-scoped environment cache; preflight rejects incompatible
+runner versions. The lock alone does not constrain ASV-created environments.
 
 ### Operator authority
 
@@ -93,3 +95,12 @@ preview, and publication. Do not duplicate executable workflow instructions here
 
 The machine-readable evidence handoff excludes rebuildable `.asv/html` and retains the
 raw evidence/configuration needed to review or reconstruct benchmark conclusions.
+
+## Qualifying sessions
+
+Release comparisons use an explicit sealed session under `.asv/feregion-sessions/`.
+The `check` command selects that session; shared results and append runs are
+only diagnostic. Session reports use separate projections and do not alter sealed
+evidence. The ordinary report uses a combined source-labelled projection of compatible
+retained results. Real ASV integration and incompatible-history handling remain open; see
+[the runbook](../docs/benchmark-operations.md) before running or interpreting a gate.

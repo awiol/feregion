@@ -16,6 +16,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .asv_suite.managed_paths import write_diagnostic_output
+from .standalone_validation import index_loads, validate_summary
+
 
 @dataclass(frozen=True, slots=True)
 class Metric:
@@ -86,7 +89,10 @@ def load_reports(input_dir: Path) -> dict[str, dict[str, Any]]:
 def _rows_by_points(report: dict[str, Any], section: str) -> dict[int, dict[str, Any]]:
     """Index one point-parametrized benchmark section by workload size."""
 
-    return {int(row["points"]): row for row in report[section]}
+    try:
+        return index_loads(report[section])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise BenchmarkComparisonError(f"invalid {section} loads: {exc}") from exc
 
 
 def metric_throughput(report: dict[str, Any], metric: Metric) -> float:
@@ -100,14 +106,26 @@ def metric_throughput(report: dict[str, Any], metric: Metric) -> float:
             raise BenchmarkComparisonError(
                 f"metric {metric.label} missing workload {metric.points}"
             )
-        return float(row["median_operations_per_second"])
+        try:
+            return validate_summary(
+                row, operations=metric.points, strict=report.get("schema_version") == 8
+            )
+        except (ValueError, TypeError, KeyError, OverflowError) as exc:
+            raise BenchmarkComparisonError(f"invalid {metric.label}: {exc}") from exc
 
     section = report.get(metric.section)
     if section is None:
         raise BenchmarkComparisonError(f"missing benchmark section: {metric.section}")
     if metric.section == "pandas" and section is None:
         raise BenchmarkComparisonError("pandas benchmark is unavailable")
-    return float(section[metric.key]["median_operations_per_second"])
+    try:
+        return validate_summary(
+            section[metric.key],
+            operations=100_000 if metric.section == "pandas" else 10_000,
+            strict=report.get("schema_version") == 8,
+        )
+    except (ValueError, TypeError, KeyError, OverflowError) as exc:
+        raise BenchmarkComparisonError(f"invalid {metric.label}: {exc}") from exc
 
 
 def _environment_row(version: str, report: dict[str, Any]) -> tuple[str, str, str, str, str]:
@@ -128,17 +146,57 @@ def _environment_row(version: str, report: dict[str, Any]) -> tuple[str, str, st
 def render_report(reports: dict[str, dict[str, Any]]) -> str:
     """Render a compact Markdown comparison for loaded Python-version reports."""
 
+    methods = {report.get("workload", {}).get("geographic_api") for report in reports.values()}
+    if len(methods) > 1:
+        raise BenchmarkComparisonError("incompatible geographic API benchmark methodologies")
+    if not reports or any(
+        report.get("schema_version") not in {4, 5, 6, 7, 8} for report in reports.values()
+    ):
+        raise BenchmarkComparisonError("missing reports or unsupported standalone schema")
     versions = sorted(reports, key=_python_key)
     baseline = "3.11" if "3.11" in reports else versions[0]
     baseline_values = {metric: metric_throughput(reports[baseline], metric) for metric in METRICS}
 
     platforms = {str(report["environment"]["platform"]) for report in reports.values()}
+    # Ratios describe the observed reports, not necessarily an isolated interpreter effect.
+    fields = (
+        "platform",
+        "machine",
+        "cpu_model",
+        "logical_cpu_count",
+        "numpy",
+        "feregion",
+        "python_implementation",
+        "python_compiler",
+    )
+    mismatches = [
+        field
+        for field in fields
+        if len({str(report["environment"].get(field)) for report in reports.values()}) != 1
+        or any(report["environment"].get(field) is None for report in reports.values())
+    ]
+    if len(
+        {json.dumps(report.get("workload"), sort_keys=True) for report in reports.values()}
+    ) != 1 or any(not report.get("workload") for report in reports.values()):
+        mismatches.append("workload")
+    if (
+        len({str(report.get("pandas", {}).get("pandas_version")) for report in reports.values()})
+        != 1
+    ):
+        mismatches.append("pandas")
+    controlled = not mismatches
     lines = [
         "# feregion Python-version benchmark comparison",
         "",
         f"Baseline for relative throughput: Python {baseline}.",
         "",
     ]
+    if not controlled:
+        lines.append(
+            "**Diagnostic cross-environment comparison:** differing or missing context: "
+            + ", ".join(mismatches)
+            + ". Do not attribute ratios solely to Python."
+        )
     if len(platforms) == 1:
         lines.append(f"Platform: `{next(iter(platforms))}`.")
     else:
@@ -181,11 +239,13 @@ def render_report(reports: dict[str, dict[str, Any]]) -> str:
     ratios_by_version: dict[str, list[float]] = {version: [] for version in versions}
     for metric in METRICS:
         values = {version: metric_throughput(reports[version], metric) for version in versions}
-        fastest = max(values, key=values.__getitem__)
+        fastest = max(values, key=values.__getitem__) if controlled else "not ranked"
         cells: list[str] = []
         for version in versions:
             value = values[version]
             ratio = value / baseline_values[metric]
+            if not math.isfinite(ratio) or ratio <= 0:
+                raise BenchmarkComparisonError("invalid relative throughput ratio")
             ratios_by_version[version].append(ratio)
             cells.append(f"{value / 1_000_000:.3f} ({ratio:.2f}x)")
         lines.append(
@@ -242,8 +302,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.exit(2, f"error: {exc}\n")
 
     if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(text, encoding="utf-8")
+        write_diagnostic_output(args.output, text, repository=Path(__file__).resolve().parents[1])
     print(text, end="")
     return 0
 

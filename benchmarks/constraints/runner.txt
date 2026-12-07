@@ -1,0 +1,2 @@
+# Match the release evidence adapter and the timed ASV runner.
+asv-runner==0.3.1

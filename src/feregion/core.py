@@ -6,7 +6,7 @@ import math
 import operator
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, SupportsInt, TypeAlias, cast
+from typing import Any, TypeAlias, TypeVar, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -29,9 +29,10 @@ ScalarCoordinate: TypeAlias = int | float | np.integer[Any] | np.floating[Any]
 
 _TABLE_SHAPE = (4, 91, 181)
 _NUMERIC_KINDS = frozenset("iuf")
+_ArrayScalar = TypeVar("_ArrayScalar", bound=np.generic)
 
 
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, init=False)
 class FlinnEngdahlLookup:
     """Map longitude/latitude degrees to FE geographical and seismic regions.
 
@@ -54,21 +55,29 @@ class FlinnEngdahlLookup:
         Explicit two-array construction remains supported for alternate
         geographical datasets. The packaged default engine supplies the two
         seismic arrays as well. The engine takes ownership of copies of every
-        supplied array and marks the copies read-only.
+        supplied array and marks the copies read-only. Public inspection properties
+        return detached read-only snapshots; changing their metadata cannot change
+        the engine. Engine copy/pickle internals are not a public serialization contract.
     """
 
-    table: npt.NDArray[np.uint16]
-    names: npt.NDArray[np.str_]
-    seismic_by_geographic: npt.NDArray[np.uint8] | None = None
-    seismic_names: npt.NDArray[np.str_] | None = None
+    _table: npt.NDArray[np.uint16] = field(repr=False)
+    _names: npt.NDArray[np.str_] = field(repr=False)
+    _seismic_by_geographic: npt.NDArray[np.uint8] | None = field(repr=False)
+    _seismic_names: npt.NDArray[np.str_] | None = field(repr=False)
     _active_geographic: npt.NDArray[np.bool_] = field(init=False, repr=False, compare=False)
     _valid_seismic: npt.NDArray[np.bool_] | None = field(init=False, repr=False, compare=False)
 
-    def __post_init__(self) -> None:
-        """Validate data invariants and take ownership of immutable copies."""
+    def __init__(
+        self,
+        table: npt.NDArray[np.uint16],
+        names: npt.NDArray[np.str_],
+        seismic_by_geographic: npt.NDArray[np.uint8] | None = None,
+        seismic_names: npt.NDArray[np.str_] | None = None,
+    ) -> None:
+        """Validate data and retain private copies; inspection never aliases them."""
 
-        table = np.asarray(self.table)
-        names = np.asarray(self.names)
+        table = _engine_array(table, "lookup table")
+        names = _engine_array(names, "geographical-region names")
 
         if table.shape != _TABLE_SHAPE:
             raise DataFileError(f"lookup table must have shape {_TABLE_SHAPE}, got {table.shape}")
@@ -89,8 +98,7 @@ class FlinnEngdahlLookup:
         active_geographic[used] = True
         active_geographic.setflags(write=False)
 
-        crosswalk = self.seismic_by_geographic
-        seismic_names = self.seismic_names
+        crosswalk = seismic_by_geographic
         if (crosswalk is None) != (seismic_names is None):
             raise DataFileError("seismic_by_geographic and seismic_names must be supplied together")
 
@@ -98,8 +106,8 @@ class FlinnEngdahlLookup:
         owned_seismic_names: npt.NDArray[np.str_] | None = None
         valid_seismic: npt.NDArray[np.bool_] | None = None
         if crosswalk is not None and seismic_names is not None:
-            crosswalk_array = np.asarray(crosswalk)
-            seismic_name_array = np.asarray(seismic_names)
+            crosswalk_array = _engine_array(crosswalk, "seismic crosswalk")
+            seismic_name_array = _engine_array(seismic_names, "seismic names")
             if crosswalk_array.ndim != 1 or crosswalk_array.shape != names.shape:
                 raise DataFileError(
                     "seismic crosswalk must be one-dimensional and match geographical names"
@@ -130,18 +138,42 @@ class FlinnEngdahlLookup:
         owned_table.setflags(write=False)
         owned_names = np.array(names, copy=True, order="C")
         owned_names.setflags(write=False)
-        object.__setattr__(self, "table", owned_table)
-        object.__setattr__(self, "names", owned_names)
-        object.__setattr__(self, "seismic_by_geographic", owned_crosswalk)
-        object.__setattr__(self, "seismic_names", owned_seismic_names)
+        object.__setattr__(self, "_table", owned_table)
+        object.__setattr__(self, "_names", owned_names)
+        object.__setattr__(self, "_seismic_by_geographic", owned_crosswalk)
+        object.__setattr__(self, "_seismic_names", owned_seismic_names)
         object.__setattr__(self, "_active_geographic", active_geographic)
         object.__setattr__(self, "_valid_seismic", valid_seismic)
+
+    @property
+    def table(self) -> npt.NDArray[np.uint16]:
+        """Return a detached, read-only inspection snapshot of the dense table."""
+        return _inspection_array(self._table)
+
+    @property
+    def names(self) -> npt.NDArray[np.str_]:
+        """Return a detached, read-only inspection snapshot of geographic names."""
+        return _inspection_array(self._names)
+
+    @property
+    def seismic_by_geographic(self) -> npt.NDArray[np.uint8] | None:
+        """Return a detached crosswalk snapshot, or None without hierarchy data."""
+        if self._seismic_by_geographic is None:
+            return None
+        return _inspection_array(self._seismic_by_geographic)
+
+    @property
+    def seismic_names(self) -> npt.NDArray[np.str_] | None:
+        """Return a detached seismic-name snapshot, or None without hierarchy data."""
+        if self._seismic_names is None:
+            return None
+        return _inspection_array(self._seismic_names)
 
     @property
     def has_seismic_data(self) -> bool:
         """Return whether this engine can perform seismic-region operations."""
 
-        return self.seismic_by_geographic is not None
+        return self._seismic_by_geographic is not None
 
     def lookup_geographic_number(
         self, longitude: ScalarCoordinate, latitude: ScalarCoordinate
@@ -167,7 +199,7 @@ class FlinnEngdahlLookup:
         absolute_longitude = _absolute_degree_index(normalized_longitude)
         absolute_latitude = _absolute_degree_index(latitude)
         quadrant = int(normalized_longitude < 0) + 2 * int(latitude < 0)
-        return int(self.table[quadrant, absolute_latitude, absolute_longitude])
+        return int(self._table[quadrant, absolute_latitude, absolute_longitude])
 
     def lookup_number(self, longitude: ScalarCoordinate, latitude: ScalarCoordinate) -> int:
         """Deprecated geographical alias; use :meth:`lookup_geographic_number`."""
@@ -311,11 +343,11 @@ class FlinnEngdahlLookup:
 
         index = _scalar_region_index(
             number,
-            self.names,
+            self._names,
             "geographical",
             active=self._active_geographic,
         )
-        return str(self.names[index])
+        return str(self._names[index])
 
     def number_to_name(self, number: int) -> str:
         """Deprecated geographical alias; use :meth:`geographic_number_to_name`."""
@@ -346,7 +378,7 @@ class FlinnEngdahlLookup:
 
         return _numbers_to_names(
             numbers,
-            self.names,
+            self._names,
             "geographical",
             active=self._active_geographic,
         )
@@ -379,7 +411,7 @@ class FlinnEngdahlLookup:
         crosswalk, _ = self._require_seismic_data()
         index = _scalar_region_index(
             number,
-            self.names,
+            self._names,
             "geographical",
             active=self._active_geographic,
         )
@@ -408,7 +440,7 @@ class FlinnEngdahlLookup:
         crosswalk, _ = self._require_seismic_data()
         array = _integer_region_array(
             numbers,
-            self.names,
+            self._names,
             "geographical",
             active=self._active_geographic,
         )
@@ -593,11 +625,11 @@ class FlinnEngdahlLookup:
     ) -> tuple[npt.NDArray[np.uint8], npt.NDArray[np.str_]]:
         """Return seismic assets or fail explicitly for geographical-only engines."""
 
-        if self.seismic_by_geographic is None or self.seismic_names is None:
+        if self._seismic_by_geographic is None or self._seismic_names is None:
             raise SeismicDataUnavailableError(
                 "this FlinnEngdahlLookup was constructed without seismic hierarchy data"
             )
-        return self.seismic_by_geographic, self.seismic_names
+        return self._seismic_by_geographic, self._seismic_names
 
     def _lookup_validated(
         self,
@@ -613,14 +645,35 @@ class FlinnEngdahlLookup:
         longitude index 180 but uses the east-side quadrant by package convention.
         """
 
-        absolute_longitude = np.abs(longitude).astype(np.uint8)
+        # The only in-range signed minimum is int8 longitude -128. Widen its
+        # magnitude calculation so correctness does not rely on unsigned wraparound.
+        if longitude.dtype == np.dtype(np.int8):
+            absolute_longitude = np.abs(longitude, dtype=np.int16).astype(np.uint8)
+        else:
+            absolute_longitude = np.abs(longitude).astype(np.uint8)
         absolute_latitude = np.abs(latitude).astype(np.uint8)
         west = (longitude < 0) & (longitude != -180)
         quadrant = west.astype(np.uint8) + 2 * (latitude < 0).astype(np.uint8)
         return cast(
             GeographicNumberArray,
-            self.table[quadrant, absolute_latitude, absolute_longitude],
+            self._table[quadrant, absolute_latitude, absolute_longitude],
         )
+
+
+def _inspection_array(array: npt.NDArray[_ArrayScalar]) -> npt.NDArray[_ArrayScalar]:
+    """Expose immutable bytes and independent ndarray metadata, not engine storage."""
+    return cast(
+        npt.NDArray[_ArrayScalar],
+        np.ndarray(array.shape, dtype=array.dtype, buffer=array.tobytes(order="C")),
+    )
+
+
+def _engine_array(value: Any, label: str) -> np.ndarray:
+    """Report malformed constructor array representations as data errors."""
+    try:
+        return np.asarray(value)
+    except (TypeError, ValueError) as exc:
+        raise DataFileError(f"{label} must form a rectangular array") from exc
 
 
 def _validate_name_array(names: np.ndarray, label: str) -> None:
@@ -678,6 +731,8 @@ def _integer_region_array(
     if active is not None and valid is not None:
         raise ValueError("active and valid region masks are mutually exclusive")
 
+    if np.ma.isMaskedArray(numbers) and np.ma.is_masked(numbers):
+        raise RegionNumberError(f"{level} region numbers must not contain masked values")
     try:
         array = np.asarray(numbers)
     except ValueError as exc:
@@ -753,13 +808,11 @@ def _validate_scalar_coordinate_values(
 def _absolute_degree_index(value: ScalarCoordinate) -> int:
     """Return the non-negative integer-degree index for a validated scalar.
 
-    NumPy scalar stubs expose the result of ``abs()`` more broadly than the
-    runtime scalar-coordinate contract.  The scalar type validator guarantees
-    that accepted values support integer conversion.  This cast records that
-    fact for static type checking without narrowing extended floating values.
+    Convert before taking the magnitude to avoid signed NumPy integer overflow.
+    Integer conversion preserves truncation without narrowing extended floats.
     """
 
-    return int(cast(SupportsInt, abs(value)))
+    return abs(int(value))
 
 
 def _scalar_is_finite(value: ScalarCoordinate) -> bool:
@@ -777,6 +830,8 @@ def _scalar_is_finite(value: ScalarCoordinate) -> bool:
 def _coordinate_array(coordinates: npt.ArrayLike) -> np.ndarray:
     """Validate array shape and dtype before numeric conversion."""
 
+    if np.ma.isMaskedArray(coordinates) and np.ma.is_masked(coordinates):
+        raise CoordinateValueError("coordinates must not contain masked values")
     try:
         array = np.asarray(coordinates)
     except ValueError as exc:
@@ -801,6 +856,9 @@ def _coordinate_vectors(
     source dtype.
     """
 
+    for value in (longitude, latitude):
+        if np.ma.isMaskedArray(value) and np.ma.is_masked(value):
+            raise CoordinateValueError("coordinates must not contain masked values")
     try:
         longitude_array = np.asarray(longitude)
         latitude_array = np.asarray(latitude)

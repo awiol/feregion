@@ -6,13 +6,16 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 import benchmarks.campaign as campaign_module
 import benchmarks.release_workflow as release_workflow
+from benchmarks import session as evidence_session
 from benchmarks.asv_suite.contracts import CASES, STANDARD_LOAD_SIZES, workload_fingerprint
 from benchmarks.campaign import (
     ASV_BUILD_COMMAND,
@@ -26,9 +29,17 @@ from benchmarks.campaign import (
     expected_environment_names,
     resolve_revision,
 )
-from benchmarks.evidence import EvidenceRecord, normalize_asv_result
+from benchmarks.evidence import EvidenceRecord, ReleaseContext, normalize_asv_result
 from benchmarks.regression import compare_release_evidence
 from benchmarks.reporting import build_publisher_payload, install_report_extension
+
+
+def _copy_runner_constraints(repository: Path) -> None:
+    """Install the maintained constraint input in a disposable operator repository."""
+    source = Path(__file__).resolve().parents[1] / campaign_module.RUNNER_CONSTRAINTS
+    destination = repository / campaign_module.RUNNER_CONSTRAINTS
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, destination)
 
 
 def test_case_versions_have_stable_sha256_identity() -> None:
@@ -57,7 +68,10 @@ def test_initial_environment_profiles_are_sparse_and_named() -> None:
         "reference-comparison",
     }
     assert PROFILE_CONFIG["release-history"]["pythons"] == ["3.12"]
-    assert PROFILE_CONFIG["python-supported"]["pythons"] == ["3.11", "3.12", "3.13", "3.14", "3.15"]
+    assert PROFILE_CONFIG["python-supported"]["pythons"] == ["3.12", "3.13", "3.14", "3.15"]
+    assert PROFILE_CONFIG["python-supported"]["include"] == [
+        {"python": "3.11", "req": {"numpy": "2.4.6", "pandas": "3.0.6"}}
+    ]
     assert PROFILE_CONFIG["python-supported"]["matrix"]["req"] == {
         "numpy": ["2.5.2"],
         "pandas": ["3.0.6"],
@@ -239,6 +253,7 @@ def test_run_asv_uses_supported_cli_order_and_repository_rooted_config(
 
     repository = tmp_path / "repo"
     (repository / "benchmarks" / "asv_suite").mkdir(parents=True)
+    _copy_runner_constraints(repository)
     campaign = Campaign(
         "slice",
         "test",
@@ -256,14 +271,14 @@ def test_run_asv_uses_supported_cli_order_and_repository_rooted_config(
         argv: list[str], *, cwd: Path, env: dict[str, str]
     ) -> subprocess.CompletedProcess[str]:
         nonlocal observed_config
-        assert argv[:2] == ["asv", "run"]
+        assert argv[:4] == [sys.executable, "-m", "asv", "run"]
         assert "-c" not in argv
         config_index = argv.index("--config")
         assert config_index > 1
         observed_config = Path(argv[config_index + 1])
         assert observed_config.parent == repository.resolve()
         assert cwd == repository.resolve()
-        assert "PIP_CONSTRAINT" not in env
+        assert env["PIP_CONSTRAINT"] == str(repository / campaign_module.RUNNER_CONSTRAINTS)
         config = json.loads(observed_config.read_text(encoding="utf-8"))
         assert config["benchmark_dir"] == "benchmarks/asv_suite"
         assert (observed_config.parent / config["benchmark_dir"]).is_dir()
@@ -285,10 +300,11 @@ def test_reference_comparison_applies_process_level_pip_constraints(
 
     repository = tmp_path / "repo"
     (repository / "benchmarks" / "asv_suite").mkdir(parents=True)
+    _copy_runner_constraints(repository)
     constraints = repository / "benchmarks" / "constraints" / "reference-comparison.txt"
-    constraints.parent.mkdir(parents=True)
+    constraints.parent.mkdir(parents=True, exist_ok=True)
     constraints.write_text(
-        "numpy==1.26.4\npandas==2.1.4\nobspy==1.4.2\nsetuptools==81.0.0\n",
+        "-c runner.txt\nnumpy==1.26.4\npandas==2.1.4\nobspy==1.4.2\nsetuptools==81.0.0\n",
         encoding="utf-8",
     )
     campaign = Campaign(
@@ -319,16 +335,21 @@ def test_reference_comparison_applies_process_level_pip_constraints(
 def test_run_asv_crosses_real_subprocess_boundary_with_supported_contract(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A stub ASV executable verifies argv and config semantics across subprocess."""
+    """A stub ASV module verifies the interpreter, argv and config across a subprocess."""
 
     repository = tmp_path / "repo"
     (repository / "benchmarks" / "asv_suite").mkdir(parents=True)
+    _copy_runner_constraints(repository)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     sentinel = tmp_path / "observed-config.txt"
-    executable = bin_dir / "asv"
-    executable.write_text(
-        "#!/usr/bin/env python3\n"
+    path_executable = bin_dir / "asv"
+    path_executable.write_text("#!/bin/sh\nexit 46\n", encoding="utf-8")
+    path_executable.chmod(0o755)
+    package = repository / "asv"
+    package.mkdir()
+    (package / "__init__.py").write_text("", encoding="utf-8")
+    (package / "__main__.py").write_text(
         "import json, os, sys\n"
         "from pathlib import Path\n"
         "args = sys.argv[1:]\n"
@@ -346,10 +367,14 @@ def test_run_asv_crosses_real_subprocess_boundary_with_supported_contract(
         "    raise SystemExit(44)\n"
         "if not (config_path.parent / config['benchmark_dir']).is_dir():\n"
         "    raise SystemExit(45)\n"
+        "root = Path(os.environ['FEREGION_BENCHMARK_EVIDENCE_ROOT'])\n"
+        "assert Path(config['results_dir']) == root / 'results'\n"
+        "assert os.environ['FEREGION_BENCHMARK_RUN_ID'] == 'stub-run'\n"
+        "assert Path(os.environ['PIP_CONSTRAINT']).read_text().endswith('asv-runner==0.3.1\\n')\n"
+        "assert config['env_dir'] == '.asv/env/runner-0.3.1'\n"
         "Path(os.environ['ASV_STUB_SENTINEL']).write_text(str(config_path), encoding='utf-8')\n",
         encoding="utf-8",
     )
-    executable.chmod(0o755)
     monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
     monkeypatch.setenv("ASV_STUB_SENTINEL", str(sentinel))
     campaign = Campaign(
@@ -364,7 +389,14 @@ def test_run_asv_crosses_real_subprocess_boundary_with_supported_contract(
         True,
     )
 
-    status = campaign_module._run_asv(campaign, ["run", "HEAD"], repository=repository)
+    root = repository / ".asv" / "feregion-sessions" / ("a" * 32)
+    status = campaign_module._run_asv(
+        campaign,
+        ["run", "HEAD"],
+        repository=repository,
+        evidence_root=root,
+        run_id="stub-run",
+    )
 
     assert status == 0
     config_path = Path(sentinel.read_text(encoding="utf-8"))
@@ -457,6 +489,7 @@ def test_exact_selector_and_build_contract_cross_subprocess_adapter(
     repository = tmp_path / "repo"
     _first, second = _init_revision_repo(repository)
     (repository / "benchmarks" / "asv_suite").mkdir(parents=True)
+    _copy_runner_constraints(repository)
     campaign = Campaign(
         "slice",
         "test",
@@ -475,7 +508,7 @@ def test_exact_selector_and_build_contract_cross_subprocess_adapter(
         argv: list[str], *, cwd: Path, env: dict[str, str]
     ) -> subprocess.CompletedProcess[str]:
         observed.append(argv)
-        assert argv[1:3] == ["run", f"{second}^!"]
+        assert argv[3:5] == ["run", f"{second}^!"]
         config_path = Path(argv[argv.index("--config") + 1])
         config = json.loads(config_path.read_text(encoding="utf-8"))
         assert config["branches"] == [second]
@@ -555,6 +588,7 @@ def _record(load: int, seconds: float, revision: str) -> EvidenceRecord:
         machine="host",
         environment="env",
         campaign_id="release",
+        release_context=ReleaseContext(revision, "a" * 64, "b" * 64, "fixture-contract", 1, 1),
     )
 
 
@@ -716,13 +750,25 @@ def _write_asv_result(
         "version": 2,
         "commit_hash": commit,
         "env_name": environment,
-        "result_columns": ["result", "params", "version", "samples"],
+        "result_columns": [
+            "result",
+            "params",
+            "version",
+            "samples",
+            "stats_number",
+            "stats_repeat",
+        ],
+        "params": {"machine": path.parent.name, "cpu": "fixture CPU"},
+        "requirements": {"numpy": "1.26.4", "pandas": "2.1.4"},
+        "python": "3.12",
         "results": {
             "benchmarks.TimeGeographicLookupNumbers.time_lookup_geographic_numbers": [
                 values,
                 [[str(load) for load in loads]],
                 CASES["lookup_geographic_numbers"].semantic_version_hash,
                 samples,
+                [1] * len(loads),
+                [len(group) if group is not None else None for group in samples],
             ]
         },
     }
@@ -786,27 +832,50 @@ def test_collect_asv_evidence_reads_retained_results_without_rerunning(tmp_path:
     assert all(record.machine == "host" for record in records)
 
 
+@pytest.mark.parametrize(
+    "variant",
+    [
+        "valid",
+        "missing",
+        "null",
+        "empty",
+        "contradictory",
+        "different-repetitions",
+        "different-rounds",
+        "different-environment",
+        "wrong-operator-plan-runner",
+        "wrong-operator-record-runner",
+        "missing-operator-record-runner",
+        "append",
+        "incomplete-run",
+        "failed-manifest-promoted",
+    ],
+)
 def test_check_release_campaign_consumes_retained_results_and_writes_evidence(
     tmp_path: Path,
+    variant: str,
 ) -> None:
     """The operator gate must consume retained ASV evidence without invoking timing."""
 
     base = "a" * 40
     cand = "b" * 40
-    results = tmp_path / ".asv" / "results"
+    session_id = "c" * 32
+    root = evidence_session.session_root(tmp_path, session_id)
+    evidence_session.begin(root, campaign_id="release", commits=[base, cand])
+    results = root / "results"
     loads = [10_000, 20_000, 50_000]
     _write_asv_result(
         results / "host" / "base.json",
         commit=base,
         values=[1.0, 2.0, 5.0],
-        samples=[[1.0], [2.0], [5.0]],
+        samples=[[1.0, 1.0], [2.0, 2.0], [5.0, 5.0]],
         loads=loads,
     )
     _write_asv_result(
         results / "host" / "cand.json",
         commit=cand,
         values=[1.40, 2.80, 5.10],
-        samples=[[1.40], [2.80], [5.10]],
+        samples=[[1.40, 1.40], [2.80, 2.80], [5.10, 5.10]],
         loads=loads,
     )
     campaign = Campaign(
@@ -824,16 +893,156 @@ def test_check_release_campaign_consumes_retained_results_and_writes_evidence(
         campaign_module.ResolvedRevision("base", base),
         campaign_module.ResolvedRevision("cand", cand),
     )
+    harness_dir = tmp_path / "benchmarks" / "asv_suite"
+    harness_dir.mkdir(parents=True)
+    (harness_dir / "benchmarks.py").write_text("# synthetic harness identity\n")
+    plan = campaign.plan(
+        repository=tmp_path,
+        resolved_revisions=resolved,
+        tool_versions={"asv_version": "0.6.6", "asv_runner_version": "0.3.1"},
+    )
+    plan_digest = hashlib.sha256(
+        json.dumps(plan, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    plan_path = results.parent / "feregion-plans" / campaign.campaign_id / f"{plan_digest}.json"
+    plan_path.parent.mkdir(parents=True)
+    plan_path.write_text(json.dumps({"plan_sha256": plan_digest, "plan": plan}))
+    for commit in (base, cand):
+        current_plan = dict(plan)
+        if commit == cand:
+            path = results / "host" / "cand.json"
+            raw = json.loads(path.read_text())
+            row = next(iter(raw["results"].values()))
+            if variant == "missing":
+                row[3] = None
+                raw["result_columns"][3] = "unrelated"
+            elif variant == "null":
+                row[3] = [None] * len(loads)
+            elif variant == "empty":
+                row[3] = [[] for _ in loads]
+            elif variant == "contradictory":
+                row[3] = [[1000.0, 1000.0] for _ in loads]
+            elif variant in {"different-repetitions", "different-rounds"}:
+                field = "repetitions" if variant == "different-repetitions" else "rounds"
+                current_plan[field] *= 2
+                row[3] = [[value] * 4 for value in row[0]]
+                row[5] = [4] * len(loads)
+            elif variant == "append":
+                current_plan["append_samples"] = True
+            elif variant == "wrong-operator-plan-runner":
+                current_plan["tool_versions"] = {
+                    **plan["tool_versions"],
+                    "asv_runner_version": "0.3.2",
+                }
+            path.write_text(json.dumps(raw))
+        current_digest = hashlib.sha256(
+            json.dumps(current_plan, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+        current_path = plan_path.parent / f"{current_digest}.json"
+        current_path.write_text(json.dumps({"plan_sha256": current_digest, "plan": current_plan}))
+        run_id = "fixture-" + commit
+        env = "uv-py3.12-numpy1.26.4-pandas2.1.4"
+        env_digest = hashlib.sha256(env.encode()).hexdigest()[:16]
+        env_path = results.parent / "feregion-environments" / commit / f"{env_digest}.json"
+        env_path.parent.mkdir(parents=True)
+        env_path.write_text(
+            json.dumps(
+                {
+                    "environment": env,
+                    "commit": commit,
+                    "run_id": run_id,
+                    "valid": True,
+                    "managed": True,
+                    "asv_runner_version": "0.3.1",
+                    "pip_check_returncode": 0,
+                    "python_version": "3.12.12 fixture",
+                    "platform": "other platform"
+                    if commit == cand and variant == "different-environment"
+                    else "fixture platform",
+                    "machine": "fixture architecture",
+                    "requested": {"numpy": "1.26.4", "pandas": "2.1.4"},
+                    "observed": {"numpy": "1.26.4", "pandas": "2.1.4"},
+                    "installed_dependencies": {"numpy": "1.26.4", "pandas": "2.1.4"},
+                }
+            )
+        )
+        marker_root = results.parent / "feregion-state" / commit
+        for marker_path in marker_root.glob("*/*/*.json"):
+            marker = json.loads(marker_path.read_text())
+            marker.update(schema_version=2, run_id=run_id, case_version=1)
+            marker_path.write_text(json.dumps(marker))
+        bindings = campaign_module._fresh_result_bindings(
+            results, commit=commit, run_id=run_id, existing_paths=set()
+        )
+        run_path = results.parent / "feregion-runs" / campaign.campaign_id / f"{commit}.json"
+        run_path.parent.mkdir(parents=True, exist_ok=True)
+        run_path.write_text(
+            json.dumps(
+                {
+                    "commit": commit,
+                    "returncode": 0,
+                    "append_samples": False,
+                    "schema_version": 3,
+                    "run_id": run_id,
+                    "result_bindings": bindings,
+                    "plan_sha256": current_digest,
+                    "asv_version": "0.6.6",
+                    "operator_asv_runner_version": (
+                        "0.3.2"
+                        if commit == cand and variant == "wrong-operator-record-runner"
+                        else "0.3.1"
+                    ),
+                    "repetitions": current_plan["repetitions"],
+                    "rounds": current_plan["rounds"],
+                    "record_samples": True,
+                    "environment_profile": "release-history",
+                    "command": [
+                        "run",
+                        f"{commit}^!",
+                        "--attribute",
+                        f"repeat={current_plan['repetitions']}",
+                        "--attribute",
+                        f"rounds={current_plan['rounds']}",
+                        "--record-samples",
+                    ],
+                }
+            )
+        )
+    if variant == "missing-operator-record-runner":
+        payload = json.loads(run_path.read_text())
+        del payload["operator_asv_runner_version"]
+        run_path.write_text(json.dumps(payload))
+    evidence_session.finish(
+        root, successful=variant not in {"incomplete-run", "failed-manifest-promoted"}
+    )
+    if variant == "failed-manifest-promoted":
+        manifest = root / "session.json"
+        payload = json.loads(manifest.read_text())
+        payload["state"] = "sealed"
+        manifest.write_text(json.dumps(payload))
     decision, evidence_path = check_release_campaign(
         campaign,
         resolved_revisions=resolved,
         repository=tmp_path,
+        session_id=session_id,
     )
+    if variant != "valid":
+        assert not decision.complete
+        assert not decision.triggered
+        return
     assert decision.complete is True
     assert decision.triggered is True
     payload = json.loads(evidence_path.read_text(encoding="utf-8"))
-    assert payload["schema_version"] == 2
+    assert payload["schema_version"] == 3
     assert len(payload["records"]) == 6
+
+    # An altered retained timing set must not inherit a previously passed marker.
+    path = results / "host" / "cand.json"
+    path.write_text(path.read_text() + "\n")
+    invalidated, _ = check_release_campaign(
+        campaign, resolved_revisions=resolved, repository=tmp_path, session_id=session_id
+    )
+    assert not invalidated.complete
 
 
 def test_release_profile_environment_identity_matches_asv_naming() -> None:
@@ -1075,12 +1284,15 @@ def test_release_workflow_default_scope_is_bounded_and_uses_explicit_baseline(
         return 0
 
     monkeypatch.setattr(release_workflow, "_run", fake_run)
+    monkeypatch.setattr(
+        release_workflow, "build_report", lambda: commands.append(["combined-report"]) or 0
+    )
     status = release_workflow.refresh(
         baseline="v0.4.0b5",
         scope="release",
         repetitions=15,
         rounds=7,
-        append_samples=True,
+        append_samples=False,
         include_history=False,
         include_diagnostics=False,
     )
@@ -1091,7 +1303,8 @@ def test_release_workflow_default_scope_is_bounded_and_uses_explicit_baseline(
     assert not any("head-full.toml" in item for item in rendered)
     assert not any("diagnostics.toml" in item for item in rendered)
     assert not any("python-supported.toml" in item for item in rendered)
-    assert rendered[-1] == "asv publish --no-pull --config asv.conf.json"
+    assert any("benchmarks.campaign report" in item and "--session" in item for item in rendered)
+    assert rendered[-1] == "combined-report"
 
 
 def test_release_workflow_promotion_scope_can_populate_broader_evidence(
@@ -1104,6 +1317,9 @@ def test_release_workflow_promotion_scope_can_populate_broader_evidence(
         release_workflow,
         "_run",
         lambda command: commands.append(list(command)) or 0,
+    )
+    monkeypatch.setattr(
+        release_workflow, "build_report", lambda: commands.append(["combined-report"]) or 0
     )
     status = release_workflow.refresh(
         baseline="v0.4.0b5",
@@ -1129,6 +1345,32 @@ def test_release_workflow_promotion_scope_can_populate_broader_evidence(
         assert any(filename in item for item in rendered)
     assert not any("numpy-sensitivity.toml" in item for item in rendered)
     assert not any("pandas-sensitivity.toml" in item for item in rendered)
+    release_commands = [
+        command for command in commands if "release-compare.toml" in " ".join(command)
+    ]
+    session_commands = [command for command in release_commands if "--session" in command]
+    assert [command[3] for command in session_commands] == ["run", "check", "report"]
+    assert len({command[command.index("--session") + 1] for command in session_commands}) == 1
+    assert commands.index(session_commands[2]) < next(
+        i for i, command in enumerate(commands) if "head-full.toml" in " ".join(command)
+    )
+
+
+def test_release_refresh_rejects_append_before_any_campaign(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Qualifying refresh may not enter the shared append workflow."""
+    monkeypatch.setattr(release_workflow, "_run", lambda command: pytest.fail(str(command)))
+    with pytest.raises(ValueError, match="diagnostic"):
+        release_workflow.refresh(
+            baseline="baseline",
+            scope="release",
+            repetitions=None,
+            rounds=None,
+            append_samples=True,
+            include_history=False,
+            include_diagnostics=False,
+        )
 
 
 def test_source_manifest_includes_benchmark_assets_and_constraints() -> None:
@@ -1154,6 +1396,9 @@ def test_release_workflow_rebuilds_report_when_project_gate_triggers(
         return 0
 
     monkeypatch.setattr(release_workflow, "_run", fake_run)
+    monkeypatch.setattr(
+        release_workflow, "build_report", lambda: commands.append(["combined-report"]) or 0
+    )
     status = release_workflow.refresh(
         baseline="v0.4.0b5",
         scope="release",
@@ -1164,47 +1409,8 @@ def test_release_workflow_rebuilds_report_when_project_gate_triggers(
         include_diagnostics=False,
     )
     assert status == 1
-    assert commands[-1] == ["asv", "publish", "--no-pull", "--config", "asv.conf.json"]
-
-
-def test_release_workflow_records_report_rebuild_against_retained_evidence(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A successful local report build must retain its source-evidence identity."""
-
-    monkeypatch.setattr(release_workflow, "_PROJECT_ROOT", tmp_path)
-    results = tmp_path / ".asv" / "results" / "host"
-    results.mkdir(parents=True)
-    (results / "result.json").write_text("{}", encoding="utf-8")
-    html = tmp_path / ".asv" / "html"
-    html.mkdir(parents=True)
-    (html / "index.html").write_text("report", encoding="utf-8")
-    monkeypatch.setattr(release_workflow, "_run", lambda command: 0)
-
-    assert release_workflow.build_report() == 0
-
-    records = list((tmp_path / ".asv" / "feregion-reports").glob("report-*.json"))
-    assert len(records) == 1
-    payload = json.loads(records[0].read_text(encoding="utf-8"))
-    assert payload["returncode"] == 0
-    assert payload["html_index_exists"] is True
-    assert payload["source_evidence"]["file_count"] == 1
-    assert len(payload["source_evidence"]["sha256"]) == 64
-
-
-def test_release_workflow_publication_requires_explicit_push(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The helper must keep local publication staging separate from an external push."""
-
-    commands: list[list[str]] = []
-    monkeypatch.setattr(
-        release_workflow, "_run", lambda command: commands.append(list(command)) or 0
-    )
-    assert release_workflow.stage_publication(push=False) == 0
-    assert "--no-push" in commands[-1]
-    assert release_workflow.stage_publication(push=True) == 0
-    assert "--no-push" not in commands[-1]
+    assert "report" in commands[-2] and "--session" in commands[-2]
+    assert commands[-1] == ["combined-report"]
 
 
 def test_semantic_oracle_rejects_wrong_in_range_geographic_numbers() -> None:

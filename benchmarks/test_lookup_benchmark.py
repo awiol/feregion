@@ -41,11 +41,11 @@ def coordinates(request) -> np.ndarray:
 def test_scalar_number_lookup(benchmark, scalar_coordinates: np.ndarray) -> None:
     """Measure package-level scalar region-number lookup over 10,000 points."""
 
-    expected = feregion.lookup_numbers(scalar_coordinates)
+    expected = feregion.lookup_geographic_numbers(scalar_coordinates)
 
     def run() -> np.ndarray:
         return np.fromiter(
-            (feregion.lookup_number(lon, lat) for lon, lat in scalar_coordinates),
+            (feregion.lookup_geographic_number(lon, lat) for lon, lat in scalar_coordinates),
             dtype=np.uint16,
             count=scalar_coordinates.shape[0],
         )
@@ -57,11 +57,11 @@ def test_scalar_number_lookup(benchmark, scalar_coordinates: np.ndarray) -> None
 def test_scalar_region_lookup(benchmark, scalar_coordinates: np.ndarray) -> None:
     """Measure scalar Region construction over the same 10,000-point workload."""
 
-    expected = feregion.lookup_numbers(scalar_coordinates)
+    expected = feregion.lookup_geographic_numbers(scalar_coordinates)
 
     def run() -> np.ndarray:
         return np.fromiter(
-            (feregion.lookup_region(lon, lat).number for lon, lat in scalar_coordinates),
+            (feregion.lookup_geographic_region(lon, lat).number for lon, lat in scalar_coordinates),
             dtype=np.uint16,
             count=scalar_coordinates.shape[0],
         )
@@ -73,12 +73,12 @@ def test_scalar_region_lookup(benchmark, scalar_coordinates: np.ndarray) -> None
 def test_scalar_number_to_name(benchmark, scalar_coordinates: np.ndarray) -> None:
     """Measure scalar region-number-to-name conversion on 10,000 values."""
 
-    numbers = feregion.lookup_numbers(scalar_coordinates)
-    expected = feregion.numbers_to_names(numbers)
+    numbers = feregion.lookup_geographic_numbers(scalar_coordinates)
+    expected = feregion.geographic_numbers_to_names(numbers)
 
     def run() -> np.ndarray:
         return np.asarray(
-            [feregion.number_to_name(int(number)) for number in numbers],
+            [feregion.geographic_number_to_name(int(number)) for number in numbers],
             dtype=expected.dtype,
         )
 
@@ -89,17 +89,17 @@ def test_scalar_number_to_name(benchmark, scalar_coordinates: np.ndarray) -> Non
 def test_vectorized_number_lookup(benchmark, coordinates: np.ndarray) -> None:
     """Measure vectorized region-number lookup at representative batch sizes."""
 
-    expected = feregion.lookup_numbers(coordinates)
-    result = benchmark(feregion.lookup_numbers, coordinates)
+    expected = feregion.lookup_geographic_numbers(coordinates)
+    result = benchmark(feregion.lookup_geographic_numbers, coordinates)
     np.testing.assert_array_equal(result, expected)
 
 
 def test_vectorized_name_conversion(benchmark, coordinates: np.ndarray) -> None:
     """Measure vectorized number-to-name conversion at the same batch sizes."""
 
-    numbers = feregion.lookup_numbers(coordinates)
-    expected = feregion.numbers_to_names(numbers)
-    result = benchmark(feregion.numbers_to_names, numbers)
+    numbers = feregion.lookup_geographic_numbers(coordinates)
+    expected = feregion.geographic_numbers_to_names(numbers)
+    result = benchmark(feregion.geographic_numbers_to_names, numbers)
     np.testing.assert_array_equal(result, expected)
 
 
@@ -113,7 +113,7 @@ def test_pandas_lookup_copy(benchmark, scalar_coordinates: np.ndarray, include_n
     frame = pd.DataFrame(
         {"longitude": scalar_coordinates[:, 0], "latitude": scalar_coordinates[:, 1]}
     )
-    expected = feregion.lookup_numbers(scalar_coordinates)
+    expected = feregion.lookup_geographic_numbers(scalar_coordinates)
     result = benchmark(lookup_dataframe, frame, include_names=include_names, inplace=False)
     np.testing.assert_array_equal(result["fe_number"].to_numpy(), expected)
 
@@ -125,7 +125,7 @@ def test_obspy_scalar_loop_baseline(benchmark, scalar_coordinates: np.ndarray) -
     from obspy.geodetics import FlinnEngdahl
 
     reference = FlinnEngdahl()
-    expected = feregion.lookup_numbers(scalar_coordinates)
+    expected = feregion.lookup_geographic_numbers(scalar_coordinates)
 
     def run() -> np.ndarray:
         return np.fromiter(
@@ -162,7 +162,7 @@ def test_batch_retained_source_baseline(benchmark, comparison_coordinates: np.nd
     except FileNotFoundError as exc:
         pytest.skip(str(exc))
     reference = SourceReference(DEFAULT_SOURCE_DIR)
-    expected = feregion.lookup_numbers(comparison_coordinates)
+    expected = feregion.lookup_geographic_numbers(comparison_coordinates)
 
     def run() -> np.ndarray:
         return np.fromiter(
@@ -178,8 +178,8 @@ def test_batch_retained_source_baseline(benchmark, comparison_coordinates: np.nd
 def test_batch_candidate_comparison(benchmark, comparison_coordinates: np.ndarray) -> None:
     """Measure batch candidate lookup on the exact baseline-comparison coordinates."""
 
-    expected = feregion.lookup_numbers(comparison_coordinates)
-    result = benchmark(feregion.lookup_numbers, comparison_coordinates)
+    expected = feregion.lookup_geographic_numbers(comparison_coordinates)
+    result = benchmark(feregion.lookup_geographic_numbers, comparison_coordinates)
     np.testing.assert_array_equal(result, expected)
 
 

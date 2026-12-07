@@ -284,8 +284,10 @@ must include:
   pandas 2.1.4. This fixed profile is the default cross-release comparison
   environment while those versions remain build-compatible with the selected
   historical revisions;
-- `python-supported`: CPython 3.11 through 3.15 with one reviewed benchmark
-  dependency baseline;
+- `python-supported`: CPython 3.11 through 3.15 with explicit dependency strata: Python 3.11
+  uses NumPy 2.4.6 and Python 3.12–3.15 use NumPy 2.5.2; pandas 3.0.6 for both.
+  Cross-stratum comparisons do not isolate interpreter effects; resolution and
+  observed environment validity must be verified before accepting timing;
 - `numpy-sensitivity`: CPython 3.12 with NumPy 1.26.4, 2.0.2, 2.2.6, and 2.5.2;
 - `pandas-sensitivity`: CPython 3.12 with NumPy 1.26.4 and pandas 2.1.4, 2.2.3,
   2.3.3, and 3.0.5;
@@ -347,7 +349,11 @@ round controls, environment profile, raw-sample policy, machine/comparability
 policy, and requested report-generation steps. The resolved campaign plan must
 be inspectable before execution and retained with authoritative result evidence.
 External publication is a separate authorized workflow and is not implied by a
-campaign report request.
+campaign report request. Campaign IDs must satisfy DEC-090's portable component
+contract at configuration and direct construction. Managed evidence writes must
+reject symlink redirection under their repository evidence namespace. Apply the
+DEC-091 containment, file-type, temporary-write and destination-ownership rules
+at every project-owned managed write and before delegated native evidence writes.
 
 **REQ-PERF-011** — The campaign CLI must translate operator intent into ASV
 configuration and commands. It must not independently implement benchmark timing,
@@ -369,6 +375,9 @@ history campaigns must retain raw ASV measurement samples in addition to summary
 statistics. The project evidence adapter must preserve enough result and
 benchmark metadata to identify which samples support each reported aggregate. A
 summary-only exploratory run must not be substituted for an authoritative run.
+For a release check, missing, empty, nonfinite, inconsistent or unsupported raw
+measurements must prevent eligibility. The aggregate and sample-count relationship
+must be validated against the explicitly supported ASV/runner result semantics.
 
 **REQ-PERF-014** — Benchmark measurement on one machine must be serial by
 default. The campaign layer must not add parallel timed benchmark execution
@@ -432,7 +441,17 @@ ASV environment matrix owns NumPy/pandas selection, the project build must place
 exactly one installable `feregion` wheel in the ASV build cache, and project
 installation must not re-resolve runtime dependencies. Regression coverage must
 exercise real Git history semantics and the effective persistent and
-campaign-generated ASV build/install commands.
+campaign-generated ASV build/install commands. The managed benchmark workflow must
+constrain ASV 0.6.6 and asv-runner 0.3.1 in the operator dependencies and constrain
+the actual timed runner to 0.3.1 during environment installation. It must record the
+constraint inputs in the effective plan, avoid reusing pre-pin environment caches,
+and fail benchmark preflight with the observed identity if the timed runner is
+missing or incompatible. Managed ASV commands must execute through the operator's
+Python interpreter. The timing wrapper must reject unsupported operator ASV or
+runner versions before writing an effective timing plan. Release eligibility must
+verify the operator runner in the retained plan and revision-run record separately
+from the observed timed runner. Reference-comparison dependency constraints must remain
+in force. Existing historical evidence retains its original observed identity.
 
 **REQ-PERF-020** — Batch benchmark cases must support the maintained 1-2-5 load
 sequence from 1 through 50,000,000 points: `1×10^x`, `2×10^x`, and `5×10^x`
@@ -473,7 +492,18 @@ exactly two resolved revisions, the fixed `release-history` profile, the
 It must return distinct outcomes for pass, triggered regression, and incomplete
 or ambiguous evidence. Required selected load sizes at or above 10,000 must all
 have comparable measured baseline/candidate evidence before the decision is
-complete.
+complete. Duplicate result identities must be rejected even if their records agree.
+Measured timing and throughput must be finite, positive, numeric, and consistent
+with the operation count. Required release evidence must bind passed correctness
+markers to the exact retained result file and fresh run identity. Unbound historical
+records and mixed-session/append records must not qualify a release. The check
+must select one sealed session, verify its inventory, retain the effective timing
+controls and observed environment identities, and require comparable contracts
+across the two revisions and required loads. New qualifying sessions must use the
+schema-2 terminal-success receipt and verify declared/result revision membership.
+Schema-1 evidence and missing receipts cannot qualify a release. Whole-plan hash equality alone is
+neither necessary nor sufficient. A bound measurement is not necessarily eligible;
+comparison completeness and release qualification are distinct outcomes.
 
 **REQ-PERF-023** — Every maintained ASV benchmark binding must expose a concise
 human-readable display name and a timing-contract source description. The
@@ -489,12 +519,32 @@ page must be isolated, idempotent, version-bounded, and regression-tested.
 workflow that can populate the current candidate's full suite, supported-Python
 profile, sparse dependency profile, routine release comparison, and optionally
 backward-compatible history; apply measurement repetition/round overrides;
-append compatible raw samples to retained ASV evidence; apply the project
+append compatible raw samples to retained diagnostic ASV evidence only; apply the project
 release check; and rebuild the complete retained-result report. The ordinary default
 must run only the bounded release comparison; integration, promotion/full-scale,
 historical, reference, and diagnostic evidence must be selected explicitly when the
 change or decision requires them. Report preview and external publication must remain
 separate actions. An external GitHub Pages push must require an explicit operator option.
+Qualifying runs must use a fresh session, preserve both revisions and sidecars,
+and evaluate the selected sealed session before later overlapping campaigns.
+Reports must not mutate qualifying evidence. Combined reporting must preserve
+source identity for overlapping measurements and must not pool incompatible timing
+data. Retained sources with incompatible ASV v2 catalog or machine metadata must
+be rendered as separate compatible groups with a complete source-labelled index.
+An internally inconsistent source, unsupported schema, damaged seal or unavailable
+revision must fail explicitly, not silently omit measurements. All groups must
+render before replacing the report or staging the publication branch. Replacement
+interruption must preserve a usable previous or newly installed report independently
+of disposable projection cleanup; if rollback fails, a stable backup must remain
+recoverable. The local publication branch must contain the complete rendered site;
+staging must preserve the source checkout and must not push without explicit request.
+The complete retained-history report obligation remains subject to real ASV
+qualification. Interrupted measurement sessions must not be eligible. Combined reporting must
+validate mandatory result-row fields and parameter cardinality under the supported
+ASV v2 representation and preserve effective benchmark descriptions. The combined
+HTML destination has one managed writer; explicit session reports are separate.
+Report and compare diagnostics must hold the managed lock. Local staging must
+preserve executable modes as well as bytes; an accepted push is not verified deployment.
 
 **REQ-PERF-025** — Maintained documentation must explain the benchmark system,
 operator lifecycle, current observed evidence and its limitations, the choice
@@ -545,7 +595,9 @@ comparator dependency must not be converted into `not_applicable`.
 
 **REQ-PERF-030** — Normalized evidence for a campaign must be collected only from ASV environments permitted by that campaign's resolved environment profile. A retained result with the same revision, case, and load but a different environment profile must not be relabeled with the current campaign identity or used by its release decision. If the required profile has no candidate result, the evidence must remain incomplete.
 
-**REQ-PERF-031** — A local static-report rebuild used as migration evidence must retain a machine-readable rebuild record. The record must identify the report command outcome, the retained source-evidence content identity used for the rebuild, and whether generated report output was observed. Report-rebuild records must be included in benchmark evidence handoffs; generated HTML remains rebuildable derived output and is excluded by default.
+**REQ-PERF-031** — A local static-report rebuild used as migration evidence must retain a machine-readable rebuild record. The record must identify the report command outcome, the retained source-evidence content identity used for the rebuild, and whether generated report output was observed. Incomplete post-install record or cleanup
+operations must identify the actual installation effect and recovery instruction.
+Report-rebuild records must be included in benchmark evidence handoffs; generated HTML remains rebuildable derived output and is excluded by default.
 
 **REQ-PERF-033** — The `0.6` split-vector public interface must be measured
 directly against the existing public `(n, 2)` matrix interface on identical

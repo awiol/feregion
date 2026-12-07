@@ -118,7 +118,9 @@ for their respective natural input representations.
 **REQ-API-006** — Explicit `FlinnEngdahlLookup` construction must take
 ownership of the supplied table and packaged-region-name data. Later mutation
 of caller-owned arrays must not change engine behavior. The engine-owned arrays
-must be read-only.
+must be read-only. Public inspection properties must return detached read-only
+snapshots whose contents and ndarray metadata cannot modify engine state.
+Engine serialization internals are outside the public contract.
 
 **REQ-API-007** — The package must provide explicit geographical and seismic
 scalar lookup, region-value, and number-to-name functions. `Region` must remain
@@ -205,13 +207,13 @@ caller requests names.
 **REQ-PD-004** — The pandas adapter must return a copy by default and must
 support an explicit in-place mode.
 
-**REQ-PD-005** — pandas output columns must be additive. A requested output
+**REQ-PD-005** — pandas output columns must be additive. Only `None` selects default output labels. A requested output
 column must not replace a coordinate column or any existing input column. When
 names are enabled, the number and name output columns must be different.
 Invalid output schemas must raise `DataFrameColumnError` before caller data is
 modified.
 
-**REQ-PD-006** — Longitude and latitude selectors must identify two distinct,
+**REQ-PD-006** — Longitude and latitude selectors must identify two distinct, flat string-selected,
 unique DataFrame columns. Boolean coordinate columns must be rejected with
 `CoordinateTypeError`, consistent with the core coordinate type contract.
 
@@ -253,7 +255,10 @@ selection must raise `DataFrameColumnError`. A non-DataFrame input must raise
 `PandasDependencyError`.
 
 **REQ-ERR-005** — The array API must reject string, object, Boolean, and complex
-coordinate dtypes instead of silently coercing them.
+coordinate dtypes instead of silently coercing them. Active NumPy masks must
+raise `CoordinateValueError` for coordinate arrays and `RegionNumberError` for
+region-number arrays before coercion discards the mask. Empty or all-false masks
+follow normal validation. Dtype checks apply to the coerced array.
 
 **REQ-ERR-006** — For supported floating dtypes, validation must classify
 finiteness and range in the source dtype before narrowing to `float64`. A value
@@ -303,7 +308,9 @@ state that partial stdout may exist and should be discarded before retrying.
 column must not replace a coordinate column or any existing input field. When
 names are enabled, the number and name output columns must be different.
 Invalid output schemas must fail before an output header is committed to a
-filesystem destination.
+filesystem destination. For CSV CLI output selectors, omission or an explicit
+empty string selects the level-specific default; the ordinary collision checks
+still apply. This does not change the pandas explicit-label contract.
 
 **REQ-CLI-010** — A CSV header must contain unique field names. Every data row
 must contain exactly the number of fields declared by the header. Duplicate
@@ -345,7 +352,8 @@ independent options. The caller must be able to request a compact
 machine-oriented representation, including geometry-only features, or a more
 explicit human-oriented representation without changing geometry ownership.
 
-**REQ-GEO-003** — GeoJSON geometry must represent the union of area-equivalent
+**REQ-GEO-003** — GeoJSON polygon exteriors must be counterclockwise and holes clockwise per RFC 7946.
+GeoJSON geometry must represent the union of area-equivalent
 one-degree cells owned by each selected region. Seismic cell ownership must be
 exactly the geographical cell ownership mapped through the selected engine's
 hierarchy. With the packaged lookup, that hierarchy is the packaged FE-1995

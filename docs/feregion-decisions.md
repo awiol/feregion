@@ -1585,3 +1585,100 @@ changed rationale as historical fact.
 - **Compatibility:** No FE assets, numeric lookup algorithm, exception behavior, warnings, public signatures, pandas, CLI, GeoJSON, dependency bounds, or matrix/split semantics change. The package version and development-status classifier advance to beta. The historical a1–a4 records remain unchanged.
 - **Verification and approval boundary:** Verify exact-source patch replay, version/classifier/runtime synchronization, contract/usage docs, regression tests and distribution parity on b1. Required exact b1 CI/lock/static/source-oracle, applicable ASV release-performance evidence, final Python 3.15 qualification as required, and source-data licensing disposition remain separate; successful candidate creation is not external publication or approval.
 - **Review trigger:** b1 verification reveals a behavioral or typing discrepancy, an applicable release gate fails, new accepted feature scope emerges, or a scientific/provenance review changes publication conditions.
+
+
+## `DEC-084` — Correct verified beta defects and contain ambiguous release evidence
+
+- **Context:** The 2026-12-03 deep review found a reproduced NumPy signed-integer scalar classification error, inspection-array invariant weakness, adapter selection/winding errors, and ambiguous benchmark evidence.
+- **Decision:** Apply the bounded corrective beta plan. Reject active masks, allow empty/all-false masks and explicit empty output labels, require flat unique coordinate selectors, and return detached engine inspection snapshots. Engine serialization internals are not supported as a public contract. Preserve the Tranche-A aliases and source data. Reject duplicate records and invalid measurements, bind new results to fresh invocation markers, and retain unbound historical results only as diagnostic. Separate Python 3.11 dependency stratum based on the verified predecessor lock.
+- **Compatibility:** Valid numerical lookup behavior is preserved except the corrected signed boundary. Active masks and ambiguous selectors now fail explicitly. Public engine constructor arguments and inspection names remain; snapshot identity/field layout is not guaranteed. Standalone canonical timings carry a new methodology identity.
+- **Verification:** Execute predecessor-sensitive regressions and ordinary tests; require exact locked compatibility, scientific oracle, static/packaging and real ASV provenance/performance checks before stronger release acceptance. External publication and rights disposition are not authorized.
+- **Supersession:** Updates the supported-Python benchmark dependency profile of `DEC-081` and clarifies engine inspection semantics. Historic records remain unchanged.
+
+## `DEC-085` — Separate release eligibility from diagnostic evidence and isolate sessions
+
+- **Context:** The isolated corrective-beta review reproduced false acceptance of summary-only and mismatched repetition evidence. A shared result namespace also conflicts with normal refresh ordering and freshness checks.
+- **Decision:** A qualifying release check selects one sealed invocation-owned campaign session containing both revisions' independently bound runs. Require raw samples and comparable effective measurement controls, observed environment and harness identities, in addition to passed correctness and result/marker bindings. Retain ASV 0.6.6 / runner 0.3.1 v2 median/count semantics as the initial bounded adapter contract; unknown layouts and unsupported versions remain diagnostic pending explicit verification. Preserve the existing regression threshold. Do not append qualifying results or reuse a session identity. Reports use disposable projections; shared diagnostics and sealed-session reports remain separate in the initial implementation. Complete combined retained-history reporting remains required work, not a removed obligation.
+- **Compatibility:** No numerical engine, FE data, additional deprecation, public signature, or exception policy change. Retain DEC-069 object-dtype name-column contract pending supported-version evidence. Historical diagnostics retain their weaker evidence authority; current-schema arithmetic must be valid.
+- **Verification:** Require negative retained-result fixtures, predecessor-sensitive probes, independent geometry equivalence and task-isolated examples. Real ASV execution, repeated refresh, recovery, promotion and report projection checks must pass before the benchmark mechanism is qualified. Synthetic records and executable stubs are not real measurement evidence. Exact locked matrix, static checks, scientific oracles, release comparison and redistribution disposition remain gates.
+- **Alternatives:** Requiring identical full-plan hashes rejects harmless invocation metadata; accepting individually bound but incomparable summaries is unsafe. Shared overwrite-and-rebind risks loss of qualifying evidence. Prefer isolated sessions; reconsider a verified archive-and-fresh-run route only if real integration disproves viability.
+- **Supersession:** Refines the benchmark evidence lifecycle introduced by DEC-084. Historical evidence retains its original scope.
+
+## `DEC-086` — Combined history as a derived, source-labelled projection
+
+- **Context:** DEC-085 separates qualifying session storage from shared diagnostic history. ASV graphs use result parameters and environment variables to identify series; its publisher filters by revision branches.
+- **Decision:** Build a disposable ASV v2 report projection from shared diagnostic results and every intact sealed session. Distinguish original source and environment in reporting-only dimensions; retain original samples and statistics without merging or replacing overlapping measurements. Include a source map with hashes and explicit failed/started-session exclusions. Select local revision branches covering retained commits. Reject incompatible case catalogs, conflicting machine metadata, unavailable revisions, duplicate source-local identities or invalid seals instead of silently omitting measurements. Preserve previous HTML on a failed build. The ordinary refresh and publication staging use this same projection; report-only data never enters the release comparator.
+- **Compatibility:** Separate diagnostic and session reports remain available. Combined display for mutually incompatible historical catalogs is not established; this is a fail-closed limitation, not removal of REQ-PERF-024. No new runtime contract or deprecation.
+- **Verification:** Require source-preservation and overlapping-result fixtures, deterministic source map, failure/recovery and branch-selection checks. The actual ASV parser/publisher and timing lifecycle must be exercised with the pinned toolchain; stubs do not establish this.
+- **Supersession:** Refines only the report-projection part of DEC-085.
+
+## `DEC-087` — Managed ASV runner reproducibility and checkpoint integration
+
+- **Context:** The supplied b4 correction checkpoint reproduced pandas 3.x name-column dtype drift and static-quality issues. Its real ASV diagnostic initially failed eligibility because the timed environment installed asv-runner 0.3.2 independently of the operator lock. A manual pip constraint to 0.3.1 restored completeness for two original b3/b4 sessions. Opposite execution orders produced different threshold outcomes; no cause or product performance regression was established.
+- **Decision:** Adopt the checkpoint's bounded code, typing, test and formatting corrections. Preserve DEC-069's object dtype contract. Pin the supported ASV and runner versions in the operator dependency declarations; propagate the maintained runner constraint into managed ASV installs, compose the reference profile's constraints, separate pre-pin caches and verify the observed timed runner before timing. Select only cache metadata for evidence export, preserving the no-follow boundary without walking unrelated installed executables. Preserve historical results and their measured identities. Do not change the numerical engine, public API, deprecation scope, benchmark workload or threshold.
+- **Alternatives:** Widening the evidence adapter to unverified runner versions would relax a qualification boundary; pinning only the operator lock does not govern the timed environment. Changing the ASV matrix environment name would disrupt historical result selection. Version-scoped cache plus pip constraints retains existing names and preserves old caches.
+- **Verification:** Test operator declarations and subprocess constraint propagation, missing-constraint failure, observed-runner mismatch, metadata preservation, and re-evaluation of retained genuine predecessor sessions. Native successor installs and full lifecycle/compatibility/performance gates require the dependency-enabled host. Predecessor tests and diagnostic timings are not exact successor qualification.
+- **Supersession:** Refines DEC-085/086's benchmark integration and preserves DEC-069. No new public representation, license or publication decision.
+
+
+## `DEC-088` — Bind operator execution and aggregate-statistics provenance
+
+- **Context:** The benchmark wrapper observes package versions in its Python environment but previously invoked the PATH-resolved ASV executable. ASV 0.6.6 imports its statistics function from the operator's asv-runner. The timed runner check alone does not establish this aggregate-statistics implementation.
+- **Decision:** Launch managed ASV operations with the wrapper's interpreter and reject unsupported operator ASV/runner versions before timing-plan creation. For release eligibility, require the supported operator runner in both the bound plan and revision-run record, in addition to the actual timed runner. Historical records missing this evidence remain diagnostic. Do not change the threshold or adopt a new statistics implementation.
+- **Verification:** A competing PATH stub must not intercept a managed invocation; unsupported operator identities must prevent timing. Retained-result counterexamples must fail with mismatched or missing operator runner identities, while the supplied genuinely measured sessions with matching identities retain their decisions. Native successor installation and real lifecycle checks remain required.
+- **Supersession:** Refines DEC-085 and DEC-087; preserves all runtime and scientific contracts.
+
+
+## `DEC-089` — Recoverable and grouped retained-history reports
+
+- **Context:** The dependency-enabled qualification review reproduced loss of the prior report when interruption occurred after its rename into a disposable projection directory. Its native compatible ASV reports passed, but incompatible catalogs prevented complete history, and the preservation checklist omitted sealed sessions. The native ASV `gh-pages` command renders again from one catalog.
+- **Decision:** Preserve the previous report in a stable sibling of the installed site until a complete replacement exists. Recover under the managed lock, preserving the backup on rollback failure. Partition whole retained sources deterministically into mutually compatible catalog/machine groups; retain the strict ASV v2 source validator, reject invalid sources, and never pool measurements across groups. A single compatible group retains the native ASV landing page; multiple groups use an index and separately rendered native sites. Render every group before installing or staging. Stage the exact complete generated site through an isolated Git index and compare its tree bytes before an expected-old-ref update. Refuse a checked-out or symbolic publication branch. Only explicit `--push` contacts origin; no force push or automatic remote synchronization. Retain the sealed-session directory and actual Git revision identities for restoration.
+- **Scope:** Report recovery covers ordinary process interruption and rename/rollback failure under the managed writer policy, not power-loss durability or arbitrary external mutation. Unsupported ASV schemas and internally inconsistent histories require the original compatible catalog/metadata; do not infer lost metadata. No measurement eligibility, threshold, runtime API or data change.
+- **Verification:** Discriminating before/after rename and rollback/cleanup faults, grouped projection and failure fixtures, exact local publication tree/ref checks, export/restore/rebuild and native pinned ASV grouped rendering. The latter and full candidate qualification require the dependency-enabled host. Existing native predecessor measurements retain their original scope.
+- **Supersession:** Refines DEC-086 reporting and publication; preserves DEC-085/087/088 qualification boundaries.
+
+## `DEC-090` — Terminal-success evidence and bounded report validation
+
+- **Context:** The b7 consolidated review C01–C11 reproduced a failed-session manifest-only promotion, inconsistent result revisions, malformed compact result rows, misleading catalog descriptions, unsafe campaign IDs, wrong-format NumPy assets and Git mode loss. It also identified competing report destinations and ambiguous partial effects. The native b7 return establishes predecessor environment behavior, not b8 qualification.
+- **Decision:** Schema-2 sessions require an independent `success.json` receipt containing the SHA-256 of the terminal `session.json`, written only after successful managed execution and terminal inventory capture. The receipt and manifest are preserved together. The verifier checks identity, exact payload inventory and declared/result revision membership. A missing receipt is unconfirmed terminal state; exclude it explicitly from reports and reject it for qualification. A mismatched receipt is invalid. Schema-1 sessions remain labelled legacy diagnostics; never synthesize receipts for them. This is local managed-writer integrity, not authenticated protection from a hostile writer who can rewrite both records. No power-loss durability is claimed.
+- **Decision:** Reporting validates required ASV v2 result/params/version fields and aligned result, sample and statistic vectors; optional trailing fields may be omitted. Null and NaN diagnostic results remain supported. Use the pinned ASV 0.6.6 representation and retained real output; release eligibility remains stricter. Group conflicting effective pretty names or source descriptions separately. Campaign IDs use lowercase ASCII alphanumeric components separated by single hyphens or dots (maximum 80 characters), excluding reserved device names; reject invalid IDs and relevant symlink components rather than sanitizing. The dotted maintained historical campaign remains valid.
+- **Decision:** Only the managed release workflow owns combined HTML. Unscoped `campaign report` fails with guidance; explicit session reports and compares hold the managed writer lock and remain diagnostic. An interrupted or failed record/cleanup after installation must identify the installed effect and incomplete operation. Retry the managed rebuild after checking recovery state. Publication is a separate explicitly invoked rendering/staging operation; verify Git executable modes as well as contents, and distinguish local stage, accepted push and independently observed public deployment. CSV empty output selectors retain the existing default-selection semantics; pandas is unchanged. Wrong-format resource objects are rejected and closed before caching.
+- **Verification:** C01–C10 predecessor-sensitive and positive controls, genuine retained native output projection, exact-source tests, native ASV vertical slice and configured static/compatibility/oracle checks. The latter remain release gates. See the consolidation and b8 delivery record. No new release threshold, data changes or deprecations.
+- **Supersession:** Refines DEC-084, DEC-085, DEC-086 and DEC-089 only for these boundaries.
+
+## `DEC-091` — Managed benchmark filesystem ownership and containment
+
+- **Context:** The independent corrected-b8 closure review reports a rebuild-record
+  parent symlink that redirects a successful managed report outside its evidence
+  namespace, and a predictable revision-run temporary symlink that overwrites
+  another file. Both are violations of REQ-PERF-010. Treat the two paths as one
+  managed filesystem boundary defect, not two isolated exception-handling changes.
+- **Decision:** Project-owned record writes must check lexical containment and
+  existing parent/leaf types without resolving candidate paths through links.
+  Reject existing symbolic links, Windows reparse points, non-directory parents,
+  special files, and multiply linked regular evidence files. Validate dynamic
+  components before joining them. The operator repository and tool configuration
+  are trusted inputs. Measurement writers use shared `.asv` or one canonical
+  session root; report projections and diagnostic destinations do not own that
+  authority. Explicit diagnostic outputs may use ordinary files outside `.asv`.
+- **Decision:** Use a newly and exclusively created temporary sibling for record
+  replacement; do not open or remove pre-existing predictable temporary paths.
+  Failure before replacement preserves the previous file. Failure or interruption
+  after replacement can leave the new file; report diagnostics must describe the
+  observed effect. Preserve existing permission bits and ordinary umask semantics.
+  The existing stable report backup and terminal receipt semantics remain in force.
+- **Decision:** Preflight managed ASV result/report trees before invoking a native
+  writer; validate worker-owned sidecar paths independently. Retained source trees
+  and derived output destinations must not overlap. Exports and restored evidence
+  must preserve the underlying files. The environment cache root and entry paths
+  are checked; the trusted virtualenv interior may contain normal interpreter
+  symlinks. Native ASV, Git, installed dependencies, local machine configuration,
+  and raw operator-invoked commands are not sandboxed. No hostile concurrent
+  filesystem replacement, privileged mount redirection, malicious dependency,
+  authenticated tamper resistance, or power-loss durability claim is made.
+- **Verification:** Bounded mutation inventory and relation ledger; both N01
+  reproductions on exact corrected b8; predecessor-sensitive and positive tests,
+  including worker roots, output overlap, delegated command preflight, export,
+  publication and failure recovery. Native pinned ASV and platform-specific
+  behavior remain separate qualification obligations. No promotion requirement,
+  FE mapping, performance threshold or deprecation policy changes.

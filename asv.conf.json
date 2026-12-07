@@ -20,7 +20,7 @@
     }
   },
   "benchmark_dir": "benchmarks/asv_suite",
-  "env_dir": ".asv/env",
+  "env_dir": ".asv/env/runner-0.3.1",
   "results_dir": ".asv/results",
   "html_dir": ".asv/html",
   "build_command": [

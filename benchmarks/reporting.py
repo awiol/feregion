@@ -9,10 +9,11 @@ ASV-version-specific boundary explicit and testable.
 from __future__ import annotations
 
 import json
-import shutil
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
+
+from .asv_suite.managed_paths import atomic_write, validate_tree, write_text
 
 ASV_REPORT_ASSET_DIR = Path(__file__).with_name("report_assets")
 _REPORT_MARKER = "<!-- feregion-report-extension -->"
@@ -129,6 +130,7 @@ def install_report_extension(html_dir: Path) -> None:
     """
 
     html_dir = html_dir.resolve()
+    validate_tree(html_dir)
     index_path = html_dir / "index.html"
     text = index_path.read_text(encoding="utf-8")
     if _REPORT_MARKER not in text:
@@ -158,7 +160,7 @@ def install_report_extension(html_dir: Path) -> None:
         if display_anchor not in text:
             raise ValueError("unsupported ASV index template: missing regressions display")
         text = text.replace(display_anchor, display + display_anchor, 1)
-        index_path.write_text(text, encoding="utf-8")
+        write_text(index_path, text, root=html_dir)
 
     for name in ("feregion-report.js", "feregion-report.css"):
-        shutil.copyfile(ASV_REPORT_ASSET_DIR / name, html_dir / name)
+        atomic_write(html_dir / name, (ASV_REPORT_ASSET_DIR / name).read_bytes(), root=html_dir)

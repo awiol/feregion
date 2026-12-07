@@ -54,7 +54,7 @@ stronger product claim by itself.
 | `QG-STATIC` | Configured static checks are clean | Ruff formatting/lint plus mypy public-package and downstream-consumer typing on the exact target source | Configured Ruff and mypy checks pass | Project decision owner; exception must identify unchecked rule/scope | CI/static-check log |
 | `QG-CI` | CI executes a reproducible declared tool/dependency state | Compatible constrained uv, committed `uv.lock`, `uv sync --locked`, bounded job timeouts, and concurrency cancellation | Workflow syntax is valid; lock-preserving jobs pass on the exact candidate state | Project decision owner | workflow, lock, and CI run |
 | `QG-PKG` | Built distributions contain and install the intended product | `uv build`, source-authority→sdist member parity, wheel archive inspection, dependency-isolated wheel installation and smoke checks | Build succeeds; every source-controlled sdist member matches the frozen source authority; wheel contents/metadata meet the package contract; installed smoke checks pass | Project decision owner | verification record, source/sdist parity record, and package hashes |
-| `QG-BENCH` | The `0.4` ASV benchmark system preserves its declared semantic, environment, evidence, and operator contract | Source-oracle sensitivity tests; stored benchmark-version mapping fixtures; state/run/environment/report sidecars; campaign/Git/build-install boundary tests; requested-versus-observed dependency preflight; campaign-profile evidence-binding tests; comparator/diagnostic parity tests; evidence-bundle tests; raw/nested-sample normalization; throughput-gate parity tests; OutputPublisher and release-workflow tests; real ASV vertical slice | Wrong-but-in-range output is rejected before timing; requested dependency versions/imports and `pip check` pass; unknown stored benchmark versions are incompatible; not-applicable/build/correctness/execution/measured states remain distinguishable; operations-per-second is retained; throughput gate matches the predecessor decision; handoff preserves machine-readable evidence without derived HTML; normalized evidence cannot cross environment-profile boundaries; report rebuild retains its source-evidence identity; corrected real ASV reference/diagnostic evidence succeeds | Project decision owner | predecessor benchmark evidence plus ASV result/state/run/environment/report preservation set, normalized evidence, evidence handoff, parity review, project check output, generated site |
+| `QG-BENCH` | The ASV benchmark system preserves its declared semantic, environment, evidence, and operator contract | Source-oracle sensitivity tests; stored benchmark-version mapping fixtures; state/run/environment/report sidecars; campaign/Git/build-install boundary tests; requested-versus-observed dependency preflight; campaign-profile evidence-binding tests; comparator/diagnostic parity tests; evidence-bundle tests; raw/nested-sample normalization; throughput-gate parity tests; OutputPublisher and release-workflow tests; real ASV vertical slice | Wrong-but-in-range output is rejected before timing; requested dependency versions/imports and `pip check` pass; unknown stored benchmark versions are incompatible; not-applicable/build/correctness/execution/measured states remain distinguishable; operations-per-second is retained; throughput gate matches the predecessor decision; handoff preserves machine-readable evidence without derived HTML; normalized evidence cannot cross environment-profile boundaries; report rebuild retains its source-evidence identity; corrected real ASV reference/diagnostic evidence succeeds | Project decision owner | predecessor benchmark evidence plus ASV result/state/run/environment/report preservation set, normalized evidence, evidence handoff, parity review, project check output, generated site |
 | `QG-PERF` | Performance claims remain bounded by evidence | After accepted `REQ-PERF-017` migration evidence, ASV plus the project-owned campaign/evidence/regression layers are the primary performance-evidence path; predecessor tooling remains compatibility/reference evidence and provenance. | Correctness-sensitive evidence exists on one comparable context; median throughput slowdown exceeds 25% at no two adjacent maintained loads without disposition; direct ObsPy/source comparisons are cited only when actually run; otherwise the gate is incomplete. | Project decision owner | retained ASV result/state/run/environment/report evidence, normalized release comparison, and parity review; predecessor evidence when relevant |
 | `QG-OPT` | A `0.5` runtime optimization is selected from mechanism-level evidence rather than intuition | Exact-baseline mechanism probes plus maintained ASV aggregate diagnostics; semantic equivalence checks; implementation-specific predecessor/candidate comparisons; direct interface measurements before any public-shape decision | Each implemented optimization has a measured material mechanism, a semantic oracle, and predecessor/candidate evidence; public interfaces or representations change only under a separate compatibility decision | Project decision owner | retained optimization evidence, `DEC-066..070`, semantic regressions, and predecessor/candidate comparisons |
 | `QG-SPLIT` | The additive split-vector API is justified and compatible | Predecessor sensitivity, public routing/typing tests, matrix/split semantic-equivalence tests including exhaustive boundaries, and repeated same-host public matrix/split measurements | The new public surface is absent on exact 0.5; candidate correctness/equivalence checks pass; no matrix deprecation or semantic drift is introduced; before beta promotion, retained large-batch evidence still shows a material split advantage or the design is reassessed | Project decision owner | predecessor-sensitivity log, exact-candidate test/static evidence, direct public matrix/split benchmark evidence, `DEC-074` |
@@ -93,8 +93,15 @@ unless all of these conditions hold on one exact candidate source state:
 
 1. `QG-FUNC`, `QG-COMP`, `QG-STATIC`, `QG-PKG`, `QG-PERF`, `QG-DOC`, and
    `QG-DELIVERY` pass with no undisclosed skip or unavailable required check.
-   `QG-BENCH` is additionally required for a `0.4` candidate whose benchmark
-   implementation is in scope.
+   `QG-BENCH` is additionally required whenever the applicable benchmark
+   measurement, acceptance, preservation, or reporting mechanism changes.
+   A real ASV vertical slice must establish raw-sample eligibility, session
+   isolation, repeated refresh, interruption handling and report preservation.
+   Synthetic fixtures or historical migration evidence cannot close this gate.
+   The operator ASV, operator runner and actual timed runner identities must match the supported
+   versions. Verify the managed constraint installation on a fresh runner-scoped
+   cache before the full campaign. The supplied predecessor diagnostic pin is
+   evidence for the mechanism, not exact successor qualification.
 2. The direct installed-ObsPy oracle runs successfully rather than being
    represented only by an optional skip.
 3. The committed `uv.lock` is current for the exact candidate source and locked
@@ -134,3 +141,44 @@ Ruff/mypy, packaging, ASV benchmark-contract verification and the independent
 ObsPy oracle. The optional live ISC check was skipped. The run is a recorded
 **a3 verification result**, not automatic acceptance of a later source candidate,
 a performance-regression conclusion, or a normal public release.
+
+### Corrective beta qualification
+
+Required source reproduction and dedicated ObsPy jobs set `FEREGION_REQUIRE_REFERENCE=1`; missing required inputs fail, while local optional checks may skip. Source-to-sdist parity is an explicit hosted packaging step. Retained predecessor CI is not exact-candidate evidence. The corrected performance evidence path requires actual ASV integration and release-comparison results, not just synthetic fixtures.
+
+### Evidence-state distinctions
+
+A bound result associates retained bytes with a run; a measured result contains a
+valid timing statistic; a correctness-passed result has the associated untimed
+check. Release eligibility additionally requires raw samples and comparable
+measurement controls and environment. A complete comparison covers every required
+eligible cell. Release qualification additionally requires the other applicable
+candidate gates and owner disposition. These are distinct claims. The corrective
+session implementation has synthetic and local test evidence, not an observed
+real ASV release run for the exact candidate. The predecessor qualification review
+observed native ASV compatible-history rendering, pinned runner selection and
+reference checks. That evidence is not exact successor verification. DEC-089
+requires actual grouped ASV rendering, interruption/recovery and complete local
+publication staging checks, preservation/restore of sealed evidence, and the
+actual-revision release comparison before affected gates close. A projection
+or derived report is not a release-eligibility input.
+
+### Corrective beta 0.7 evidence gate refinement
+
+DEC-090 changes the session and report acceptance boundaries. Exact-candidate
+QG-BENCH requires native schema-2 success receipts, failed/interrupted-session
+exclusion, genuine sparse ASV rows, revision membership, complete grouped report
+rendering, recovery and exact Git modes. Legacy sessions can support diagnostic
+history but cannot satisfy QG-PERF. Verify report installation separately from
+record/cleanup and public deployment. C01–C11 are the b7 consolidated correction
+scope; b7 native test/oracle and diagnostic results remain predecessor evidence.
+Do not promote until the exact successor passes applicable gates and the owner
+resolves repository/baseline authority and source-data rights.
+
+DEC-091 additionally requires evidence-containment checks for every affected
+managed writer and native delegation boundary. Test redirected parent/leaf
+paths, predictable temporary collisions, incompatible file types, ownership
+and output overlap, preservation of existing evidence, worker path validation,
+and unchanged report recovery. Run the maintained native lifecycle checks with
+real pinned ASV; fixture preflight success does not qualify native ASV or
+platform-specific behavior. Promotion gates are unchanged.

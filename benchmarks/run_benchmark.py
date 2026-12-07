@@ -29,8 +29,31 @@ import feregion
 from tests.reference import SourceReference
 from tools.obspy_fe_source import DEFAULT_SOURCE_DIR, verify_source_dir
 
+if __package__:
+    from .asv_suite.managed_paths import write_diagnostic_output
+else:
+    from asv_suite.managed_paths import write_diagnostic_output
+
 SOURCE = DEFAULT_SOURCE_DIR
 SEED = 20260813
+
+
+# Resolve the measured API once; older releases predate explicit geographical names.
+_GEOGRAPHIC_API = "canonical" if hasattr(feregion, "lookup_geographic_number") else "legacy-only"
+
+
+def _geographic_callable(canonical: str, legacy: str) -> Any:
+    """Select one historical-compatible benchmark callable outside timed loops."""
+    return (
+        getattr(feregion, canonical) if hasattr(feregion, canonical) else getattr(feregion, legacy)
+    )
+
+
+_LOOKUP_NUMBER = _geographic_callable("lookup_geographic_number", "lookup_number")
+_LOOKUP_REGION = _geographic_callable("lookup_geographic_region", "lookup_region")
+_LOOKUP_NUMBERS = _geographic_callable("lookup_geographic_numbers", "lookup_numbers")
+_NUMBER_TO_NAME = _geographic_callable("geographic_number_to_name", "number_to_name")
+_NUMBERS_TO_NAMES = _geographic_callable("geographic_numbers_to_names", "numbers_to_names")
 
 
 def cpu_model() -> str | None:
@@ -97,23 +120,23 @@ def benchmark_scalar(
 
     def number_loop() -> np.ndarray:
         return np.fromiter(
-            (feregion.lookup_number(lon, lat) for lon, lat in points),
+            (_LOOKUP_NUMBER(lon, lat) for lon, lat in points),
             dtype=np.uint16,
             count=size,
         )
 
     def region_loop() -> np.ndarray:
         return np.fromiter(
-            (feregion.lookup_region(lon, lat).number for lon, lat in points),
+            (_LOOKUP_REGION(lon, lat).number for lon, lat in points),
             dtype=np.uint16,
             count=size,
         )
 
-    expected_names = feregion.numbers_to_names(expected)
+    expected_names = _NUMBERS_TO_NAMES(expected)
 
     def name_loop() -> np.ndarray:
         return np.asarray(
-            [feregion.number_to_name(int(number)) for number in expected],
+            [_NUMBER_TO_NAME(int(number)) for number in expected],
             dtype=expected_names.dtype,
         )
 
@@ -161,9 +184,9 @@ def benchmark_batch(repeats: int) -> list[dict[str, float | int]]:
     rows: list[dict[str, float | int]] = []
     for size in (1, 100, 1_000, 10_000, 100_000, 1_000_000):
         points = coordinates(size, seed_offset=20)
-        expected = feregion.lookup_numbers(points)
+        expected = _LOOKUP_NUMBERS(points)
 
-        run = partial(feregion.lookup_numbers, points)
+        run = partial(_LOOKUP_NUMBERS, points)
 
         np.testing.assert_array_equal(run(), expected)
         summary = summarize(timed(run, repeats), size)
@@ -245,7 +268,7 @@ def benchmark_batch_comparison(
 
         source_run = partial(_reference_batch, reference, points)
         expected = source_run()
-        candidate_run = partial(feregion.lookup_numbers, points)
+        candidate_run = partial(_LOOKUP_NUMBERS, points)
 
         np.testing.assert_array_equal(candidate_run(), expected)
         candidate = summarize(timed(candidate_run, repeats), size)
@@ -270,7 +293,7 @@ def benchmark_seismic_batch(repeats: int) -> dict[str, list[dict[str, float | in
     name_rows: list[dict[str, float | int]] = []
     for size in (1, 100, 1_000, 10_000, 100_000, 1_000_000):
         points = coordinates(size, seed_offset=27)
-        geographic = feregion.lookup_geographic_numbers(points)
+        geographic = _LOOKUP_NUMBERS(points)
         expected = feregion.geographic_numbers_to_seismic_numbers(geographic)
 
         lookup_run = partial(feregion.lookup_seismic_numbers, points)
@@ -297,10 +320,10 @@ def benchmark_names(repeats: int) -> list[dict[str, float | int]]:
 
     rows: list[dict[str, float | int]] = []
     for size in (1, 100, 10_000, 100_000, 1_000_000):
-        numbers = feregion.lookup_numbers(coordinates(size, seed_offset=30))
-        expected = feregion.numbers_to_names(numbers)
+        numbers = _LOOKUP_NUMBERS(coordinates(size, seed_offset=30))
+        expected = _NUMBERS_TO_NAMES(numbers)
 
-        run = partial(feregion.numbers_to_names, numbers)
+        run = partial(_NUMBERS_TO_NAMES, numbers)
 
         np.testing.assert_array_equal(run(), expected)
         summary = summarize(timed(run, repeats), size)
@@ -321,7 +344,7 @@ def benchmark_pandas(repeats: int, size: int = 100_000) -> dict[str, Any] | None
 
     points = coordinates(size, seed_offset=40)
     base = pd.DataFrame({"longitude": points[:, 0], "latitude": points[:, 1]})
-    expected = feregion.lookup_numbers(points)
+    expected = _LOOKUP_NUMBERS(points)
 
     def copy_numbers() -> Any:
         return lookup_dataframe(base, include_names=False, inplace=False)
@@ -373,12 +396,12 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--repeats must be at least 3")
 
     # Warm the package-level cached assets before steady-state measurements.
-    feregion.lookup_number(0.0, 0.0)
+    _LOOKUP_NUMBER(0.0, 0.0)
     verify_source_dir(SOURCE)
     reference = SourceReference(SOURCE)
 
     report: dict[str, Any] = {
-        "schema_version": 7,
+        "schema_version": 8,
         "environment": {
             "platform": platform.platform(),
             "python": sys.version.split()[0],
@@ -392,6 +415,7 @@ def main(argv: list[str] | None = None) -> int:
         },
         "workload": {
             "seed": SEED,
+            "geographic_api": _GEOGRAPHIC_API,
             "coordinate_distribution": "uniform global valid longitude/latitude",
             "timing": "steady-state wall clock after one warmup",
             "cli_included": False,
@@ -426,8 +450,7 @@ def main(argv: list[str] | None = None) -> int:
 
     text = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(text, encoding="utf-8")
+        write_diagnostic_output(args.output, text, repository=Path(__file__).resolve().parents[1])
     print(text, end="")
     return 0
 

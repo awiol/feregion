@@ -49,7 +49,11 @@ def test_environment_preflight_falls_back_to_virtual_env(
     )
     monkeypatch.delenv("ASV_ENV_DIR", raising=False)
     monkeypatch.setenv("VIRTUAL_ENV", str(env))
-    monkeypatch.setattr(environment_module.importlib.metadata, "version", lambda name: "1.26.4")
+    monkeypatch.setattr(
+        environment_module.importlib.metadata,
+        "version",
+        lambda name: "0.3.1" if name == "asv-runner" else "1.26.4",
+    )
     monkeypatch.setattr(environment_module.importlib, "import_module", lambda name: object())
     monkeypatch.setattr(
         environment_module.subprocess,

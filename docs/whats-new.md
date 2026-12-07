@@ -38,9 +38,99 @@ importable/functional; `Region` is still exactly `GeographicRegion`. See
 for explicit one-to-one migration choices. No removal version is announced.
 The 0.6 `(n, 2)` matrix and split-vector forms remain equally canonical for
 already-matrix and already-split input. Geographic/seismic results, hierarchy,
-CLI, pandas, GeoJSON, explicit engines, FE assets and lookup algorithms do not
-change. Compatibility warning tests supplement rather than replace the numerical
+CLI, pandas, GeoJSON, explicit engines, FE assets and lookup algorithms did not
+change in the initial deprecation tranche. Subsequent beta corrections are listed below. Compatibility warning tests supplement rather than replace the numerical
 and scientific tests.
+
+### 0.7.0b9 — 2026-12-04
+
+This corrective beta strengthens managed benchmark evidence containment. It retains
+corrected b8's runtime and benchmark eligibility contracts. Native ASV and exact
+candidate static/compatibility qualification remain required before promotion.
+
+### 0.7.0b8 — 2026-12-03
+
+New qualifying benchmark sessions require a terminal-success receipt bound to the
+session manifest. Older sessions retain diagnostic value but do not qualify a
+release; preserve them unchanged. A new invocation is required for release evidence.
+Reports reject inconsistent ASV result cardinality and separate conflicting source
+or display descriptions while retaining supported sparse and compact rows.
+The combined report is rebuilt only through `benchmarks.release_workflow report`.
+`benchmarks.campaign report` requires an explicit session and writes separate
+HTML. Report failures identify whether installation already occurred. Local Git
+staging verifies both file contents and executable modes; a successful push does
+not establish public deployment. CSV empty output selectors continue to use
+level-specific defaults, unlike pandas explicit empty column labels. Malformed
+NPZ content at an expected NPY asset raises `DataFileError`. Numerical ownership,
+FE assets, canonical APIs and deprecation scope remain unchanged. Exact b8 native
+verification and release prerequisites remain open.
+
+### 0.7.0b7 — 2026-12-03
+
+The benchmark report workflow preserves the previous complete HTML site even if
+replacement is interrupted or immediate rollback fails. Rebuild again after
+checking for active writers to recover the previous site from `.asv/html-previous`.
+Incompatible retained ASV v2 catalogs or machine identities now receive separate
+indexed report groups. Invalid source metadata or missing revisions still block
+the complete rebuild. The local publication branch is staged from the complete
+rendered site, not by rerendering a single ASV catalog; pushing remains explicit.
+See the [benchmark runbook](benchmark-operations.md) for restoration and publication.
+The b6 qualification review's formatting correction is included. No lookup or
+scientific data change is intended; b6 native checks are not b7 qualification.
+
+### 0.7.0b6 — 2026-12-03
+
+The managed benchmark commands use the same Python interpreter as the operator
+wrapper. Before timing, the wrapper rejects unsupported ASV or operator runner
+versions. A qualifying comparison must also identify the supported operator runner
+in the retained plan and revision-run record. The timed runner remains separately
+verified. These changes do not alter the measurement threshold or lookup results.
+
+### 0.7.0b5 — 2026-12-03
+
+The pandas adapter explicitly preserves object dtype for names, including duplicate
+or non-monotonic indexes. This restores the existing representation contract on
+pandas 3.x without changing coordinate or region-number semantics. The supplied
+correction checkpoint reports successful pandas 2.1.4, 3.0.6 and 3.1.2 focused tests,
+full local reference tests, coverage, lint and typing checks. These results apply to
+that checkpoint, not automatically to this numbered successor.
+
+Managed benchmark environments now constrain the runner that actually performs timing,
+not just the operator dependency lock. Use the locked benchmark group and maintained
+campaign commands in the [benchmark runbook](benchmark-operations.md). The existing
+ASV release threshold is unchanged. The two-load original b3/b4 diagnostics disagree
+on the threshold outcome under reversed revision order; they do not establish a
+runtime regression or a release pass. Real successor integration, the full supported
+matrix, performance qualification and redistribution rights remain separate gates.
+No additional public deprecation or removal is introduced.
+
+### 0.7.0b4 — 2026-12-03
+
+Repository-side report generation now projects shared diagnostic history and intact
+sealed sessions into one ASV site, separating source and original environment in
+the graph dimensions. Overlapping measurements are not pooled. Incompatible
+metadata or unavailable revision identities block the combined report; individual
+source reports remain available. Real ASV execution and cross-version qualification
+remain open. No numerical lookup, scientific data or deprecation change.
+
+### 0.7.0b3 — 2026-12-03
+
+The corrective beta changes repository-side evidence handling, not FE lookup behavior.
+A qualifying comparison must select a sealed release session with raw samples and a
+matching effective measurement contract. The release threshold is unchanged. New
+sessions do not replace prior evidence; append mode remains diagnostic only. See the
+[benchmark runbook](benchmark-operations.md) for session selection and recovery.
+The session report and shared diagnostic report are separate; combined retained-history
+reporting and real ASV integration still require verification. Tests strengthen the
+cell-union, exact-exception, name-dtype and example contracts; no new deprecation.
+The candidate does not establish locked CI, scientific-oracle or release-performance
+qualification.
+
+### 0.7.0b2 — 2026-12-03
+
+Correct a signed NumPy scalar integer boundary error (longitude `np.int8(-128)`), without changing the FE table or its coordinate convention. Actively masked coordinate/region-number arrays are rejected rather than interpreted through hidden data. Engine inspection properties return detached read-only snapshots; use the lookup methods for repeated operations. pandas requires unique flat string-selected coordinate columns; GeoJSON ring winding follows RFC 7946 while preserving cell coverage.
+
+Benchmark checks now reject ambiguous or invalid timing evidence. New bound timing results are required for release-gate eligibility; historical evidence without a run binding remains diagnostic. The supported-Python performance profile distinguishes dependency strata. No additional public deprecation or removal is introduced. Exact-candidate qualification remains separate from beta maturity.
 
 ### 0.7.0b1 — 2026-10-21
 
@@ -271,6 +361,13 @@ names = feregion.seismic_numbers_to_names(seismic)
 For current code, prefer the explicit geographical batch and name APIs:
 
 ```python
+import feregion
+import numpy as np
+
+coordinates = np.array([[12.0, 48.0], [-60.0, -30.0]])
+
+geographic = feregion.lookup_geographic_numbers(coordinates)
+
 feregion.lookup_geographic_numbers(coordinates)
 feregion.geographic_numbers_to_names(geographic)
 ```
@@ -313,6 +410,9 @@ while the unchanged geographical coordinate-lookup control stayed approximately 
 #### Faster seismic-name conversion
 
 ```python
+import feregion
+import numpy as np
+
 seismic = np.array([36, 44, 1], dtype=np.uint8)
 names = feregion.seismic_numbers_to_names(seismic)
 ```
@@ -327,6 +427,10 @@ engine regression.
 #### Much cheaper pandas name annotation
 
 ```python
+import pandas as pd
+
+frame = pd.DataFrame({"longitude": [12.0, -60.0], "latitude": [48.0, -30.0]})
+
 from feregion.pandas import lookup_dataframe
 
 with_geographic_names = lookup_dataframe(frame, include_names=True)
@@ -345,6 +449,11 @@ flat. The public NumPy name-return contract did not change.
 The public NumPy batch API still accepts `[longitude, latitude]` rows:
 
 ```python
+import feregion
+import numpy as np
+
+coordinates = np.array([[12.0, 48.0], [-60.0, -30.0]])
+
 numbers = feregion.lookup_geographic_numbers(coordinates)
 ```
 
@@ -368,6 +477,8 @@ support. No public interface is deprecated by the `0.5` decisions.
 For one coordinate:
 
 ```python
+import feregion
+
 region = feregion.lookup_geographic_region(12.0, 48.0)
 seismic = feregion.lookup_seismic_region(12.0, 48.0)
 ```
@@ -375,18 +486,33 @@ seismic = feregion.lookup_seismic_region(12.0, 48.0)
 For NumPy coordinate rows:
 
 ```python
+import feregion
+import numpy as np
+
+coordinates = np.array([[12.0, 48.0], [-60.0, -30.0]])
+
 numbers = feregion.lookup_geographic_numbers(coordinates)
 ```
 
 For an existing geographical-ID array, avoid looking coordinates up again:
 
 ```python
-seismic_numbers = feregion.geographic_numbers_to_seismic_numbers(geographic_numbers)
+import feregion
+import numpy as np
+
+numbers = np.array([543, 133], dtype=np.uint16)
+
+seismic_numbers = feregion.geographic_numbers_to_seismic_numbers(numbers)
 ```
 
 For DataFrames, let the pandas adapter perform lookup and optional naming together:
 
 ```python
+from feregion.pandas import lookup_dataframe
+import pandas as pd
+
+frame = pd.DataFrame({"longitude": [12.0, -60.0], "latitude": [48.0, -30.0]})
+
 annotated = lookup_dataframe(frame, level="seismic", include_names=True)
 ```
 
@@ -695,12 +821,21 @@ GeoJSON evolves toward a more explicit structure: seismic features can expose st
 The public batch API remains unchanged:
 
 ```python
+import feregion
+import numpy as np
+
+coordinates = np.array([[12.0, 48.0], [-60.0, -30.0]])
+
 seismic = feregion.lookup_seismic_numbers(coordinates)
 ```
 
 The pandas adapter benefits from the internal split-vector path automatically:
 
 ```python
+import pandas as pd
+
+frame = pd.DataFrame({"longitude": [12.0, -60.0], "latitude": [48.0, -30.0]})
+
 from feregion.pandas import lookup_dataframe
 
 result = lookup_dataframe(frame, level="seismic", include_names=True)
@@ -803,6 +938,8 @@ parent = feregion.geographic_to_seismic_number(geographic.number)
 In current code, request the geographical level explicitly:
 
 ```python
+import feregion
+
 number = feregion.lookup_geographic_number(12.0, 48.0)
 ```
 
@@ -813,6 +950,10 @@ later compatibility change, not a deprecation introduced by 0.2.
 The pandas adapter can select the hierarchy level directly:
 
 ```python
+import pandas as pd
+
+frame = pd.DataFrame({"longitude": [12.0, -60.0], "latitude": [48.0, -30.0]})
+
 from feregion.pandas import lookup_dataframe
 
 seismic_frame = lookup_dataframe(frame, level="seismic", include_names=True)
@@ -917,6 +1058,8 @@ region = feregion.lookup_geographic_region(12.0, 48.0)
 Vectorized lookup and name conversion:
 
 ```python
+import feregion
+
 import numpy as np
 
 coordinates = np.array([[12.0, 48.0], [-60.0, -30.0]])
@@ -927,6 +1070,10 @@ names = feregion.geographic_numbers_to_names(numbers)
 Optional pandas annotation:
 
 ```python
+import pandas as pd
+
+frame = pd.DataFrame({"longitude": [12.0, -60.0], "latitude": [48.0, -30.0]})
+
 from feregion.pandas import lookup_dataframe
 
 annotated = lookup_dataframe(frame, include_names=True)

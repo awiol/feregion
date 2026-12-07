@@ -15,14 +15,14 @@ import pytest
 
 import feregion._resources as resources
 import feregion.cli as cli_module
-from benchmarks.asv_suite.contracts import STANDARD_LOAD_SIZES
+from benchmarks.asv_suite.contracts import CASES, STANDARD_LOAD_SIZES
 from benchmarks.campaign import (
     Campaign,
     ResolvedRevision,
     benchmark_regex,
     validate_release_revision_pair,
 )
-from benchmarks.evidence import EvidenceRecord
+from benchmarks.evidence import EvidenceRecord, ReleaseContext
 from benchmarks.evidence_bundle import EvidenceBundleError, _files_under
 from benchmarks.regression import compare_release_evidence
 from feregion import pandas as pandas_adapter
@@ -99,15 +99,16 @@ def _evidence(revision: str, load: int, rate: float) -> EvidenceRecord:
         load_size=load,
         result_state="measured",
         correctness_state="passed",
-        samples=(0.1,),
-        statistic_seconds=0.1,
+        samples=(load / rate,),
+        statistic_seconds=load / rate,
         operation_count_unit="points",
         operations=load,
         operations_per_second=rate,
-        stored_benchmark_version="v",
+        stored_benchmark_version=CASES["lookup_geographic_numbers"].semantic_version_hash,
         machine="host",
         environment="env",
         campaign_id="release-compare",
+        release_context=ReleaseContext(revision, "a" * 64, "b" * 64, "fixture-contract", 1, 1),
     )
 
 

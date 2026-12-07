@@ -126,16 +126,29 @@ def main(argv: list[str] | None = None) -> int:
         command = scripts / ("fe-region.exe" if os.name == "nt" else "fe-region")
         run([uv, "pip", "install", "--python", str(python), str(wheel)])
         check = (
-            "import numpy as np, feregion; "
-            "assert feregion.lookup_number(12,48)==543; "
-            "assert feregion.lookup_numbers(np.array([[12,48],[-60,-30]])).tolist()==[543,133]; "
-            "assert feregion.numbers_to_names(np.array([543,133],dtype=np.uint16)).tolist()=="
+            "import warnings, numpy as np, feregion; "
+            "warnings.simplefilter('error', DeprecationWarning); "
+            "assert feregion.lookup_geographic_number(12,48)==543; "
+            "assert feregion.lookup_geographic_numbers("
+            "np.array([[12,48],[-60,-30]])).tolist()==[543,133]; "
+            "assert feregion.geographic_numbers_to_names("
+            "np.array([543,133],dtype=np.uint16)).tolist()=="
             "['GERMANY','NORTHEASTERN ARGENTINA']; "
             "assert feregion.lookup_seismic_number(12,48)==36; "
             "assert feregion.geographic_to_seismic_number(543)==36; "
             "assert feregion.seismic_number_to_name(36)=='Northwestern Europe'"
         )
         run([str(python), "-c", check], cwd=Path(temporary))
+        legacy = (
+            "import warnings, feregion\n"
+            "with warnings.catch_warnings(record=True) as caught:\n"
+            "    warnings.simplefilter('always', DeprecationWarning)\n"
+            "    assert feregion.lookup_number(12,48)==543\n"
+            "    assert feregion.Region is feregion.GeographicRegion\n"
+            "assert len(caught)==2\n"
+            "assert all(item.category is DeprecationWarning for item in caught)\n"
+        )
+        run([str(python), "-c", legacy], cwd=Path(temporary))
         run([str(command), "point", "12", "48", "--name"], cwd=Path(temporary))
         run(
             [str(python), "-m", "feregion", "point", "-60", "-30", "--name"],

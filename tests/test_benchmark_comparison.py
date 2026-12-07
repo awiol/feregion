@@ -20,15 +20,15 @@ from benchmarks.compare_python_versions import (
 )
 
 
-def _summary(rate: float) -> dict[str, float | int]:
+def _summary(rate: float, operations: int = 10_000) -> dict[str, float | int]:
     """Return the minimum standalone-summary shape needed by the report."""
 
     return {
-        "operations": 10_000,
+        "operations": operations,
         "repeats": 7,
-        "median_seconds": 10_000 / rate,
-        "min_seconds": 10_000 / rate,
-        "max_seconds": 10_000 / rate,
+        "median_seconds": operations / rate,
+        "min_seconds": operations / rate,
+        "max_seconds": operations / rate,
         "median_operations_per_second": rate,
     }
 
@@ -52,13 +52,13 @@ def _report(version: str, scale: float) -> dict:
         },
         "batch": [
             {"points": 10_000, **_summary(base * 4)},
-            {"points": 1_000_000, **_summary(base * 5)},
+            {"points": 1_000_000, **_summary(base * 5, 1_000_000)},
         ],
-        "names": [{"points": 1_000_000, **_summary(base * 6)}],
+        "names": [{"points": 1_000_000, **_summary(base * 6, 1_000_000)}],
         "pandas": {
             "pandas_version": "2.2.0",
-            "copy_numbers": _summary(base * 7),
-            "copy_with_names": _summary(base * 8),
+            "copy_numbers": _summary(base * 7, 100_000),
+            "copy_with_names": _summary(base * 8, 100_000),
         },
     }
 
@@ -82,3 +82,12 @@ def test_load_reports_rejects_duplicate_python_minor_versions(tmp_path: Path) ->
 
     with pytest.raises(BenchmarkComparisonError, match="duplicate benchmark"):
         load_reports(tmp_path)
+
+
+def test_report_rejects_mixed_geographic_api_methodologies() -> None:
+    """Current canonical timings cannot be mixed with unidentified legacy workloads."""
+    old = _report("3.11.9", 1.0)
+    new = _report("3.14.1", 2.0)
+    new["workload"] = {"geographic_api": "canonical"}
+    with pytest.raises(BenchmarkComparisonError, match="incompatible geographic API"):
+        render_report({"3.11": old, "3.14": new})

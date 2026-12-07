@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "feregion"
-version = "0.7.0b1"
+version = "0.7.0b9"
 description = "Fast offline Flinn-Engdahl geographical and seismic region lookup"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -35,14 +35,16 @@ test = [
   "shapely>=2,<3",
 ]
 benchmark = [
-  "asv>=0.6.6,<0.7",
+  "asv==0.6.6",
+  "asv-runner==0.3.1",
   "pytest>=8,<9",
   "pytest-benchmark>=4,<6",
   "pandas>=2.1,<4",
   "obspy>=1.4.2,<1.6",
 ]
 dev = [
-  "asv>=0.6.6,<0.7",
+  "asv==0.6.6",
+  "asv-runner==0.3.1",
   "pytest>=8,<9",
   "pytest-cov>=5,<8",
   "pytest-benchmark>=4,<6",
@@ -77,7 +79,8 @@ matrix = [
   "tox-uv-bare>=1.33,<2",
 ]
 benchmark = [
-  "asv>=0.6.6,<0.7",
+  "asv==0.6.6",
+  "asv-runner==0.3.1",
   "pytest>=8,<9",
   "pytest-benchmark>=4,<6",
   "pandas>=2.1,<4",

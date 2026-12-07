@@ -353,3 +353,16 @@ The full `head-full` campaign can reach 50,000,000 points and must be treated as
 resource-sensitive performance investigation. Resource exhaustion is not a timing
 result. External publication remains separate from measurement and requires explicit
 authorization as described in the canonical runbook.
+
+## Example and corrective-beta evidence boundaries
+
+The executable Python fences in README, the user guide and What's New are each
+executed with an independent namespace, without injected fixture state. This
+checks the declared example task, not every documentation claim or human learning
+outcome. Shell examples require separate safe inspection; publication commands
+must not be executed as documentation tests. Corrective invalid-input tests use
+exact package exception classes where specified. GeoJSON tests independently
+construct cell unions at both levels and compare geometric difference, including
+custom disconnected cells and holes. pandas object-name dtype is retained as a
+contract, with supported-version execution required. Synthetic ASV fixtures and
+subprocess stubs exercise integration boundaries but do not qualify actual timing.

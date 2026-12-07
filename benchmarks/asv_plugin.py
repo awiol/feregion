@@ -8,6 +8,7 @@ from typing import Any
 
 from asv.publishing import OutputPublisher
 
+from .asv_suite.managed_paths import atomic_write, validate_tree, write_text
 from .reporting import build_publisher_payload, install_report_extension
 
 
@@ -31,6 +32,7 @@ class FeregionSummary(OutputPublisher):
         """Write summary data and install the additive static-page assets."""
 
         html_dir = Path(conf.html_dir)
+        validate_tree(html_dir)
         payload = build_publisher_payload(
             html_dir=html_dir,
             benchmarks=benchmarks,
@@ -38,8 +40,13 @@ class FeregionSummary(OutputPublisher):
             revisions=revisions,
             repo=repo,
         )
-        (html_dir / "feregion.json").write_text(
+        write_text(
+            html_dir / "feregion.json",
             json.dumps(payload, indent=2, sort_keys=True) + "\n",
-            encoding="utf-8",
+            root=html_dir,
         )
         install_report_extension(html_dir)
+        # The combined-history projection owns this derived source map.
+        source_map = Path(conf.results_dir).parent / "feregion-history-sources.json"
+        if source_map.is_file():
+            atomic_write(html_dir / source_map.name, source_map.read_bytes(), root=html_dir)

@@ -46,9 +46,13 @@ def build_parser() -> argparse.ArgumentParser:
     csv_parser.add_argument("--longitude-column", default="longitude")
     csv_parser.add_argument("--latitude-column", default="latitude")
     csv_parser.add_argument("--level", choices=("geographic", "seismic"), default="geographic")
-    csv_parser.add_argument("--number-column", default=None)
+    csv_parser.add_argument(
+        "--number-column", default=None, help="output number label; empty uses default"
+    )
     csv_parser.add_argument("--include-names", action="store_true")
-    csv_parser.add_argument("--name-column", default=None)
+    csv_parser.add_argument(
+        "--name-column", default=None, help="output name label; empty uses default"
+    )
     csv_parser.add_argument("--chunk-size", type=int, default=100_000)
 
     geojson = subparsers.add_parser("geojson", help="write derived one-degree region GeoJSON")

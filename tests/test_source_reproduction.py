@@ -1,5 +1,7 @@
 """Independent checks that generated assets preserve pinned source-table semantics."""
 
+import os
+
 import numpy as np
 import pytest
 
@@ -18,6 +20,8 @@ def require_source_data() -> None:
     try:
         verify_source_dir(SOURCE)
     except FileNotFoundError as exc:
+        if os.environ.get("FEREGION_REQUIRE_REFERENCE") == "1":
+            pytest.fail(str(exc))
         pytest.skip(str(exc))
 
 

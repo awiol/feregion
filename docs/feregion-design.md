@@ -129,7 +129,10 @@ same cached objects. Steady-state reads do not take the initialization locks.
 Explicit `FlinnEngdahlLookup` construction is a different ownership boundary.
 The constructor validates the supplied arrays, copies them once, and marks the
 engine-owned copies read-only. Later mutation of caller-owned source arrays
-cannot change engine behavior.
+cannot change engine behavior. Internal operations use private arrays. Public
+inspection properties create detached read-only ndarray snapshots backed by
+immutable bytes. Their shape, flags, and storage cannot corrupt engine lookup
+invariants; no engine dataclass-field or serialization contract is introduced.
 
 The historical two-array construction remains valid and creates a
 geographical-only engine. Optional seismic crosswalk/name arrays add seismic
@@ -580,10 +583,13 @@ CPython 3.11
 CPython 3.12
 CPython 3.13
 CPython 3.14
+CPython 3.15
 ```
 
-This profile uses one reviewed benchmark dependency baseline and records exact
-resolved NumPy/pandas versions. It is performance evidence, not a substitute for
+This profile has two explicit dependency strata: Python 3.11 with NumPy 2.4.6;
+Python 3.12–3.15 with NumPy 2.5.2. Both request pandas 3.0.6. Resolved
+dependencies must pass environment verification. Cross-stratum ratios do not
+isolate interpreter effects. It is performance evidence, not a substitute for
 compatibility testing.
 
 #### `numpy-sensitivity`
@@ -718,11 +724,13 @@ site without rerunning measurements. A dedicated results/history branch or an
 equivalent external store is permitted. The maintained operator runbook is
 `docs/benchmark-operations.md`; it defines report regeneration, local preview, and
 GitHub Pages publication. Publication is a separate state change: `asv publish`
-builds derived HTML, while `asv gh-pages --no-push` prepares a local publication
-branch and the final push is an explicit authorized external action. A successful
+builds derived HTML. The managed publication workflow stages the complete rendered
+site to the local `gh-pages` branch with a private Git index and an expected-old-ref
+update, then optionally performs an explicit authorized non-force push. A successful
 benchmark run does not prove that the public site was rebuilt or published. The
-publication workflow verifies the resulting branch and public site before
-reporting success.
+publication workflow verifies local staged bytes and executable modes. An explicit
+successful push reports Git acceptance only; the operator independently verifies
+public deployment after authorized publication.
 
 Predefined campaigns are maintained operator interfaces: `smoke`, `head-full`,
 `release-compare`, `release-history`, `python-supported`, `numpy-sensitivity`,
@@ -986,3 +994,91 @@ Normal callers should choose scalar geographical/seismic lookup, existing
 input/output needs. pandas, CLI, GeoJSON, custom-engine injection, and default
 lookup ownership retain their previous interfaces. No benchmark authority or
 numerical kernel change belongs to this release.
+
+### Corrective beta evidence and adapter boundaries
+
+Scalar magnitude is computed after integer conversion to avoid signed NumPy dtype overflow. Active masks are rejected before conversion; no hidden value is imputed. pandas resolves unique coordinate positions and computes requested outputs before assignment. GeoJSON orients polygon components after union. FE assets and numeric boundary conventions are unchanged.
+
+A campaign revision invocation receives a fresh run token. A successful non-append invocation can bind newly created ASV result files to correctness markers with the matching run token, commit, environment, case and load. The run record retains result and marker digests. The collector verifies those bindings before treating correctness as passed. Existing or appended result files remain diagnostic, as do older sidecars lacking this binding. Operators must isolate fresh result namespaces and avoid concurrent external ASV writers. The real ASV propagation/round and historical-reuse behavior requires integration qualification; this conservative binding is not itself full performance validation.
+
+## Release benchmark evidence lifecycle (DEC-085)
+
+The campaign layer owns a fresh session directory for each qualifying campaign.
+Both revision runs retain their plan, result, correctness and environment records
+under that directory; a terminal inventory seals the retained bytes. A failed or
+interrupted session cannot authorize a release decision. The checker selects an
+explicit session and verifies its inventory around collection. An eligibility
+context carries version-bounded raw-sample semantics, material measurement
+controls, observed environment and machine, workload and harness identities.
+The comparator rejects missing or mismatched contexts before applying the existing
+threshold. Diagnostics can retain older summaries but cannot qualify a release.
+A seal establishes byte consistency, not independent authenticity or correctness.
+Managed writers are serialized; concurrent external writers are unsupported.
+Separate report projections consume copies, not sealed source files. DEC-086
+adds a combined history projection with explicit source and environment dimensions;
+DEC-089 partitions whole retained sources into compatible catalog/machine groups
+and builds an indexed site without pooling measurements. Internally inconsistent
+sources, unsupported schemas, damaged seals and missing revision objects fail closed.
+All groups render before installation or local staging. A stable sibling backup
+outside the disposable projection protects prior HTML during replacement and
+rollback; recovery occurs under the managed writer lock. Git staging checks the
+complete rendered tree before updating the publication ref; it does not modify the
+source checkout or contact a remote. The projection is report-only and does not
+feed the release evaluator. Exact native grouped rendering and actual-revision
+lifecycle verification remain qualification gates.
+
+### Managed benchmark runner selection (DEC-087)
+
+The operator lock and the timed ASV environment are different dependency boundaries.
+The benchmark group pins ASV 0.6.6 and asv-runner 0.3.1. Every managed campaign
+subprocess receives the repository's `PIP_CONSTRAINT` path; the reference profile
+includes the runner constraint and retains its additional exact dependency pins.
+The runner-scoped cache `.asv/env/runner-0.3.1` avoids reuse of pre-pin environments
+without deleting existing caches or changing result environment names. Evidence export
+selects the metadata files in both cache layouts without traversing non-evidence
+virtualenv contents; selected paths retain the no-follow containment rules. The plan
+hash includes the constraint files. Timed preflight checks the actual installed
+runner version, records a failure and rejects missing/incompatible versions before
+timing. The evidence adapter continues to check the retained observed version.
+The report projection remains non-authoritative for release comparisons.
+
+Managed commands invoke ASV through the operator's Python interpreter, not a
+separately resolved PATH executable. The timing wrapper verifies the installed
+operator ASV and runner before creating a plan. The evidence adapter checks the
+operator runner identity in the retained plan and revision-run record, as well as
+the independently observed timed runner. This protects the aggregate-statistics
+contract because ASV uses the operator runner's statistics implementation when
+storing results (DEC-088).
+
+### Benchmark evidence and report integrity refinement (DEC-090)
+
+A terminal execution receipt binds the exact schema-2 manifest and its payload
+inventory; a missing receipt is not a qualifying seal. Declared revision membership
+is independent of byte identity. Schema-1 sessions are legacy diagnostic history,
+not requalified sessions. The trust boundary is managed local writers, not hostile
+filesystem mutation. Projection uses the pinned ASV v2 compact row representation;
+validate mandatory interpretation fields and Cartesian-product cardinality rather
+than demanding all trailing optional columns. Null/NaN diagnostic data do not
+establish eligible measurements. Catalog grouping includes effective timed-operation
+and display descriptions. Report installation and receipt persistence are separate
+observable effects. Local publication stages exact complete site bytes and Git
+modes; push acceptance and public deployment are separate outcomes.
+
+### Managed benchmark filesystem containment (DEC-091)
+
+`benchmarks/asv_suite/managed_paths.py` is the shared project-owned path and
+record-write boundary. It is part of the ASV benchmark package so isolated
+worker processes can apply the same policy. `validate_path` checks lexical
+ownership and existing components; `validate_tree` checks the known native
+result/report destinations; `measurement_root` separates shared history and
+invocation-owned sessions from reporting workspaces. Atomic record replacement
+uses exclusive temporary siblings with no predictable name. A failed preflight
+must not perform the redirected write. The wrapper checks delegated locations
+before execution and the worker checks its own sidecar path before writing.
+
+The managed lock excludes other managed writers, not arbitrary external
+filesystem mutation. Explicit diagnostic and ZIP output paths are operator
+selected; they cannot overlap retained ASV authority. Native environment
+interiors and Git storage remain trusted tool-owned state. Recovery uses the
+existing stable report backup and actual terminal success receipt; no new
+transaction, authentication or power-loss guarantee is introduced.

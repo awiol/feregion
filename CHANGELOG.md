@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.7.0b9 — 2026-12-04
+
+- Adopt the four reviewed static corrections from the corrected b8 checkpoint.
+- Apply DEC-091: validate managed benchmark evidence destinations and delegated
+  ASV result/report trees; use exclusive temporary siblings for record writes;
+  reject redirected worker roots and unsafe output overlaps. Preserve terminal
+  receipt semantics and stable report recovery. No FE data or lookup changes.
+
+## 0.7.0b8 — 2026-12-03
+
+- Bind new session terminal success to a separate manifest receipt and verify declared/result revision membership. Retain schema-1 sessions as diagnostic only; do not re-seal predecessor evidence.
+- Validate ASV v2 required row fields and parameter cardinality while retaining legal compact/sparse results. Include effective benchmark descriptions in report grouping. Constrain campaign identities and managed evidence paths.
+- Preserve the documented `DataFileError` boundary for NPZ content at an expected NPY resource. Preserve existing CSV empty-label default behavior and document it.
+- Reserve combined HTML for managed grouped reporting; serialize diagnostic report/compare operations with managed writers. Distinguish successful installation from missing rebuild records and cleanup failures; stage exact Git executable modes and distinguish push from deployment verification.
+- Address the reported b7 formatter changes mechanically; exact b8 configured static checks and native qualification remain open. Scientific assets, numerical lookup, deprecation scope and performance threshold are unchanged.
+
+## 0.7.0b7 — 2026-12-03
+
+- Integrate the verified Ruff-only correction from the b6 qualification review.
+- Preserve the last usable derived report in a stable sibling directory during replacement, including interruption and failed rollback; recover under the managed lock before another report build. Preserve all raw evidence.
+- Render separately indexed compatible ASV v2 catalog/machine groups, without pooling conflicting series. Stage the complete rendered site and source map with an isolated Git index; external push remains explicit. Incomplete or internally inconsistent retained inputs still fail explicitly.
+- Clarify evidence preservation, restoration and report recovery. Exact b6 native results remain predecessor evidence; native b7 quality, grouped ASV execution, actual-revision lifecycle, release performance and owner prerequisites remain open.
+
+## 0.7.0b6 — 2026-12-03
+
+- Bind managed ASV commands to the Python interpreter that owns the operator dependency metadata. Reject unsupported operator versions before creating a timing plan. Require the retained operator runner identity as well as the timed runner identity for release eligibility; unknown or unsupported historical measurements remain diagnostic. The accepted timing threshold, numerical engine, pandas contract and FE data remain unchanged.
+
+## 0.7.0b5 — 2026-12-03
+
+- Integrate the verified b4 correction checkpoint: preserve pandas object name dtype on supported pandas versions and duplicate/non-monotonic indexes; narrow NumPy/Shapely typing, update the deprecated shape-assignment test, and retain formatting/lint corrections. FE lookup and data remain unchanged.
+- Pin ASV 0.6.6 and asv-runner 0.3.1 in operator benchmark dependencies and apply the maintained runner constraint inside each managed ASV install; separate the runner-specific environment cache from historical installs. Reject wrong or missing timed runner identity before accepting timing. Preserve the evidence gate and threshold.
+- Retain b4 checkpoint verification and measured original b3/b4 diagnostic sessions as predecessor evidence, not exact b5 qualification. Fresh locked CI, actual b5 ASV lifecycle, compatible retained-history coverage, performance and rights disposition remain open.
+
+## 0.7.0b4 — 2026-12-03
+
+- Add source-labelled combined ASV history projections for shared diagnostic results and intact sealed sessions. Preserve distinct overlapping measurements and reject incompatible catalogs or missing revision identities rather than pooling or hiding results. Refresh, report and publication staging share the projection. No FE runtime or data change; native ASV lifecycle and supported-environment qualification remain pending.
+
+## 0.7.0b3 — 2026-12-03
+
+- Separate bound timing records from release-eligible evidence; require raw samples, matching effective timing and environment contracts, and an explicit sealed release session. Preserve the established regression threshold.
+- Isolate qualifying campaigns from shared diagnostic history; prohibit append in release refreshes, retain invocation-owned evidence, and build separate session reports. Real ASV integration and combined retained-history reporting remain open qualification work.
+- Validate standalone diagnostic report arithmetic and context, strengthen exact exception and independent cell-union tests, isolate public examples, and retain pandas object-dtype regression tests. No lookup or FE data changes; supported pandas 3.x and locked qualification remain unverified.
+
+## 0.7.0b2 — 2026-12-03
+
+- Correct scalar NumPy signed-integer degree indexing; reject active coordinate and identifier masks. Protect private engine lookup arrays from mutation through inspection snapshots. Correct pandas ambiguous column selection and normalize GeoJSON ring orientation. No FE assets or deprecated interfaces removed.
+- Reject ambiguous/nonfinite benchmark evidence, require fresh-run timing/marker bindings for release evidence, identify standalone canonical timing methodology, and use explicit dependency strata for the supported-Python ASV profile. Historical unbound evidence remains diagnostic.
+- Make required CI reference checks fail rather than skip, add source-to-sdist parity, and repair executable usage examples. Exact-candidate locked CI, reference oracle, real ASV provenance integration/performance and redistribution-rights disposition remain required before stronger release acceptance.
+
 ## 0.7.0b1 — 2026-10-21
 
 - Enter **beta maturity** for the accepted 0.7 Tranche-A compatibility deprecations. The five historic geographical root functions, five corresponding `FlinnEngdahlLookup` methods and two `Region` import locations remain usable with suppressible `DeprecationWarning`; canonical geographical/seismic scalar, matrix and split-vector interfaces remain unchanged. No removal date is declared.

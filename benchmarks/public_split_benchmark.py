@@ -23,6 +23,11 @@ import numpy as np
 
 import feregion
 
+if __package__:
+    from .asv_suite.managed_paths import write_diagnostic_output
+else:
+    from asv_suite.managed_paths import write_diagnostic_output
+
 SEED = 20260813
 DEFAULT_SIZES = (100_000, 1_000_000, 5_000_000)
 DEFAULT_REPETITIONS = 9
@@ -197,8 +202,7 @@ def main(argv: list[str] | None = None) -> int:
 
     text = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.output is not None:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(text, encoding="utf-8")
+        write_diagnostic_output(args.output, text, repository=Path(__file__).resolve().parents[1])
     print(text, end="")
     return 0
 

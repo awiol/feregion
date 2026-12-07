@@ -19,6 +19,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
+from .asv_suite.managed_paths import is_redirect, validate_path
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -66,7 +68,7 @@ def _validate_directory_chain(directory: Path, containment_root: Path) -> bool:
         root_stat = current.lstat()
     except FileNotFoundError:
         return False
-    if stat.S_ISLNK(root_stat.st_mode):
+    if is_redirect(root_stat):
         raise EvidenceBundleError(f"containment root must not be a symbolic link: {current}")
     if not stat.S_ISDIR(root_stat.st_mode):
         raise EvidenceBundleError(f"containment root is not a directory: {current}")
@@ -79,7 +81,7 @@ def _validate_directory_chain(directory: Path, containment_root: Path) -> bool:
             current_stat = current.lstat()
         except FileNotFoundError:
             return False
-        if stat.S_ISLNK(current_stat.st_mode):
+        if is_redirect(current_stat):
             raise EvidenceBundleError(
                 f"symbolic-link directory is not valid retained evidence: {current}"
             )
@@ -97,6 +99,9 @@ def _regular_stream(
     boundary = containment_root or path.parent
     if not _validate_directory_chain(path.parent, boundary):
         raise EvidenceBundleError(f"retained evidence path disappeared: {path}")
+    leaf = path.lstat()
+    if is_redirect(leaf) or not stat.S_ISREG(leaf.st_mode) or leaf.st_nlink != 1:
+        raise EvidenceBundleError(f"unsafe retained evidence file: {path}")
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
     try:
         descriptor = os.open(path, flags)
@@ -104,7 +109,7 @@ def _regular_stream(
         raise EvidenceBundleError(f"cannot open retained evidence file safely: {path}") from exc
     try:
         file_stat = os.fstat(descriptor)
-        if not stat.S_ISREG(file_stat.st_mode):
+        if not stat.S_ISREG(file_stat.st_mode) or file_stat.st_nlink != 1:
             raise EvidenceBundleError(f"retained evidence path is not a regular file: {path}")
         with os.fdopen(descriptor, "rb") as stream:
             descriptor = -1
@@ -130,9 +135,9 @@ def _regular_file(
         file_stat = path.lstat()
     except FileNotFoundError as exc:
         raise EvidenceBundleError(f"retained evidence path disappeared: {path}") from exc
-    if stat.S_ISLNK(file_stat.st_mode):
+    if is_redirect(file_stat):
         raise EvidenceBundleError(f"symbolic links are not valid retained evidence: {path}")
-    if not stat.S_ISREG(file_stat.st_mode):
+    if not stat.S_ISREG(file_stat.st_mode) or file_stat.st_nlink != 1:
         raise EvidenceBundleError(f"retained evidence path is not a regular file: {path}")
     return EvidenceFile(path, archive_path, family)
 
@@ -195,6 +200,47 @@ def _optional_file(
     return [_regular_file(path, archive_path, family, containment_root=boundary)]
 
 
+def _environment_metadata_files(root: Path, *, containment_root: Path) -> list[EvidenceFile]:
+    """Select only ASV metadata, without walking unrelated virtualenv contents.
+
+    Historical caches store metadata one directory below ``env``. Managed runner
+    caches add a namespace level. Validate every selected directory and metadata
+    file with the same no-follow rules as other retained evidence. Virtualenv
+    executables and installed packages are not retained evidence.
+    """
+
+    if not _validate_directory_chain(root, containment_root):
+        return []
+
+    def directories(parent: Path) -> Iterator[Path]:
+        for child in sorted(parent.iterdir()):
+            mode = child.lstat().st_mode
+            if stat.S_ISLNK(mode):
+                raise EvidenceBundleError(
+                    f"symbolic-link directory is not valid retained evidence: {child}"
+                )
+            if stat.S_ISDIR(mode):
+                yield child
+            elif not stat.S_ISREG(mode):
+                raise EvidenceBundleError(f"invalid environment metadata path: {child}")
+
+    files: list[EvidenceFile] = []
+    for child in directories(root):
+        environments = directories(child) if child.name.startswith("runner-") else (child,)
+        for environment in environments:
+            metadata = environment / "asv-env-info.json"
+            relative = metadata.relative_to(root).as_posix()
+            files.extend(
+                _optional_file(
+                    metadata,
+                    f"asv/environment-metadata/{relative}",
+                    "asv-environment-metadata",
+                    containment_root=containment_root,
+                )
+            )
+    return sorted(files, key=lambda item: item.archive_path)
+
+
 def _regular_file_identity(path: Path, *, containment_root: Path | None = None) -> tuple[int, str]:
     """Return byte count and SHA-256 from one safely opened regular file."""
 
@@ -224,6 +270,23 @@ def collect_evidence_files() -> list[EvidenceFile]:
     """Collect raw, normalized, predecessor, and configuration evidence files."""
 
     files: list[EvidenceFile] = []
+    files.extend(
+        _files_under(
+            PROJECT_ROOT / ".asv" / "feregion-sessions",
+            "asv/feregion-sessions",
+            "asv-sessions",
+            containment_root=PROJECT_ROOT,
+        )
+    )
+    files.extend(
+        _files_under(
+            PROJECT_ROOT / ".asv" / "feregion-session-reports",
+            "asv/feregion-session-reports",
+            "asv-session-report-provenance",
+            containment_root=PROJECT_ROOT,
+            include=lambda path: path.name == "source-session.json",
+        )
+    )
     files.extend(
         _files_under(
             PROJECT_ROOT / ".asv" / "results",
@@ -273,17 +336,8 @@ def collect_evidence_files() -> list[EvidenceFile]:
         )
     )
 
-    env_root = PROJECT_ROOT / ".asv" / "env"
     files.extend(
-        _files_under(
-            env_root,
-            "asv/environment-metadata",
-            "asv-environment-metadata",
-            containment_root=PROJECT_ROOT,
-            include=lambda relative: (
-                len(relative.parts) == 2 and relative.name == "asv-env-info.json"
-            ),
-        )
+        _environment_metadata_files(PROJECT_ROOT / ".asv" / "env", containment_root=PROJECT_ROOT)
     )
 
     normalized_root = PROJECT_ROOT / "dist" / "benchmarks"
@@ -404,6 +458,7 @@ def build_manifest(
 
     expected = (
         "asv-results",
+        "asv-sessions",
         "asv-state",
         "asv-runs",
         "asv-plans",
@@ -465,8 +520,13 @@ def default_output_path() -> Path:
 def create_bundle(output: Path) -> tuple[Path, dict[str, object]]:
     """Create one ZIP handoff and return its path and manifest."""
 
-    output = output.resolve()
-    files = [item for item in collect_evidence_files() if item.source.resolve() != output]
+    output = validate_path(output)
+    # An export is a new derived artifact, not permission to overwrite a source.
+    files = collect_evidence_files()
+    if output.is_relative_to(PROJECT_ROOT / ".asv") or any(
+        item.source.absolute() == output for item in files
+    ):
+        raise EvidenceBundleError("export destination overlaps retained benchmark evidence")
     output.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=f".{output.name}.", suffix=".tmp", dir=output.parent
@@ -485,6 +545,7 @@ def create_bundle(output: Path) -> tuple[Path, dict[str, object]]:
                 "benchmark-evidence-manifest.json",
                 json.dumps(manifest, indent=2, sort_keys=True) + "\n",
             )
+        validate_path(output)
         os.replace(temporary, output)
         temporary = None
     finally:

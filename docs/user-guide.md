@@ -199,6 +199,10 @@ Install the optional pandas interface with `feregion[pandas]` and use
 `lookup_dataframe()` when longitude and latitude are DataFrame columns.
 
 ```python
+import pandas as pd
+
+frame = pd.DataFrame({"longitude": [12.0, -60.0], "latitude": [48.0, -30.0]})
+
 from feregion.pandas import lookup_dataframe
 
 result = lookup_dataframe(frame)
@@ -384,3 +388,20 @@ source-data licensing question.
 
 See `THIRD_PARTY_NOTICES.md` and `src/feregion/data/metadata.json` for recorded provenance
 and limitations.
+
+### Corrective beta input and inspection rules
+
+A NumPy masked coordinate array or region-number array with any active mask is invalid. Coordinate inputs raise `CoordinateValueError`; masked region-number arrays raise `RegionNumberError`. Empty or all-false masks follow ordinary array validation. Array dtype checks occur after coercion; a mixed Python sequence can lose the original element types. Boolean scalars and homogeneous Boolean coordinate arrays are rejected.
+
+`FlinnEngdahlLookup.table`, `.names`, `.seismic_by_geographic`, and `.seismic_names` expose detached read-only inspection snapshots (or `None` for absent hierarchy data). Changing snapshot metadata does not alter lookup state. Do not rely on engine dataclass field layout, snapshot object identity, or engine serialization internals. `Region` result class identity and serialization remain unchanged.
+
+The pandas adapter requires distinct string-selected columns with exactly one position in a flat column index. It rejects MultiIndex columns and ambiguous selection. `None` selects the default output label; an explicitly supplied empty string is an ordinary label subject to collision checks. Lookup and name conversion complete before output columns are assigned; arbitrary pandas assignment failures are not guaranteed atomic.
+
+GeoJSON exterior rings are counterclockwise and interior rings clockwise. Ring normalization does not change the area-equivalent cell model or numeric boundary ownership.
+
+### CSV output label defaults
+
+For CSV CLI `--number-column` and `--name-column`, omitting the option or passing
+an empty string selects the level-specific default. Existing input fields may not
+be replaced. In the pandas adapter, only `None` selects a default output label;
+an explicit empty string remains a column label.

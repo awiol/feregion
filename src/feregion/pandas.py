@@ -73,30 +73,36 @@ def lookup_dataframe(
             "pandas support requires the optional 'pandas' dependency"
         ) from exc
 
-    if level not in {"geographic", "seismic"}:
+    if not isinstance(level, str) or level not in {"geographic", "seismic"}:
         raise RegionLevelError("level must be 'geographic' or 'seismic'")
-    resolved_number_column = number_column or (
-        "fe_number" if level == "geographic" else "fe_seismic_number"
+    resolved_number_column = (
+        number_column
+        if number_column is not None
+        else ("fe_number" if level == "geographic" else "fe_seismic_number")
     )
-    resolved_name_column = name_column or (
-        "fe_region" if level == "geographic" else "fe_seismic_region"
+    resolved_name_column = (
+        name_column
+        if name_column is not None
+        else ("fe_region" if level == "geographic" else "fe_seismic_region")
     )
 
     if not isinstance(frame, pd.DataFrame):
         raise DataFrameTypeError("frame must be a pandas DataFrame")
+    if any(not isinstance(column, str) for column in (longitude_column, latitude_column)):
+        raise DataFrameColumnError("coordinate column selectors must be strings")
     if longitude_column == latitude_column:
         raise DataFrameColumnError("longitude and latitude columns must be different")
-
+    if isinstance(frame.columns, pd.MultiIndex):
+        raise DataFrameColumnError("coordinate selectors require flat column labels")
+    positions = []
     for column in (longitude_column, latitude_column):
-        occurrences = sum(label == column for label in frame.columns)
-        if occurrences > 1:
+        try:
+            position = frame.columns.get_loc(column)
+        except KeyError as exc:
+            raise DataFrameColumnError(f"missing coordinate columns: {column}") from exc
+        if not isinstance(position, (int, np.integer)):
             raise DataFrameColumnError(f"coordinate column label must be unique: {column}")
-
-    missing = [
-        column for column in (longitude_column, latitude_column) if column not in frame.columns
-    ]
-    if missing:
-        raise DataFrameColumnError(f"missing coordinate columns: {', '.join(missing)}")
+        positions.append(int(position))
 
     _validate_output_columns(
         frame,
@@ -107,29 +113,28 @@ def lookup_dataframe(
         name_column=resolved_name_column,
     )
 
-    for column in (longitude_column, latitude_column):
-        dtype = frame[column].dtype
+    for column, position in zip((longitude_column, latitude_column), positions, strict=True):
+        dtype = frame.iloc[:, position].dtype
         if is_bool_dtype(dtype) or not is_numeric_dtype(dtype):
             raise CoordinateTypeError(f"DataFrame column {column!r} must be numeric")
 
-    target = frame if inplace else frame.copy()
-    longitude = _coordinate_values(target[longitude_column])
-    latitude = _coordinate_values(target[latitude_column])
+    longitude = _coordinate_values(frame.iloc[:, positions[0]])
+    latitude = _coordinate_values(frame.iloc[:, positions[1]])
     engine = lookup if lookup is not None else get_default_lookup()
+    numbers: npt.NDArray[np.uint16] | npt.NDArray[np.uint8]
     if level == "geographic":
-        geographic_numbers = engine.lookup_geographic_numbers_from_vectors(longitude, latitude)
-        target[resolved_number_column] = geographic_numbers
-        if include_names:
-            target[resolved_name_column] = _trusted_name_values(
-                engine, geographic_numbers, level="geographic"
-            )
+        numbers = engine.lookup_geographic_numbers_from_vectors(longitude, latitude)
     else:
-        seismic_numbers = engine.lookup_seismic_numbers_from_vectors(longitude, latitude)
-        target[resolved_number_column] = seismic_numbers
-        if include_names:
-            target[resolved_name_column] = _trusted_name_values(
-                engine, seismic_numbers, level="seismic"
-            )
+        numbers = engine.lookup_seismic_numbers_from_vectors(longitude, latitude)
+    name_series = None
+    if include_names:
+        names = _trusted_name_values(engine, numbers, level=level)
+        # pandas 3 can infer string dtype from an object ndarray during assignment.
+        name_series = pd.Series(names, index=frame.index, dtype=object)
+    target = frame if inplace else frame.copy()
+    target[resolved_number_column] = numbers
+    if name_series is not None:
+        target[resolved_name_column] = name_series
     return target
 
 
@@ -150,7 +155,7 @@ def _trusted_name_values(
     """
 
     if level == "geographic":
-        names = engine.names
+        names = engine._names
     else:
         _, names = engine._require_seismic_data()
     return cast(npt.NDArray[Any], np.asarray(names, dtype=object)[numbers])
@@ -179,6 +184,8 @@ def _validate_output_columns(
 ) -> None:
     """Reject output names that would overwrite or collapse DataFrame fields."""
 
+    if not isinstance(number_column, str) or (include_names and not isinstance(name_column, str)):
+        raise DataFrameColumnError("output column labels must be strings")
     coordinate_columns = {longitude_column, latitude_column}
     if number_column in coordinate_columns:
         raise DataFrameColumnError("region-number column must differ from coordinate columns")

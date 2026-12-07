@@ -483,7 +483,7 @@ wheels = [
 
 [[package]]
 name = "feregion"
-version = "0.7.0b1"
+version = "0.7.0b9"
 source = { editable = "." }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -493,6 +493,7 @@ dependencies = [
 [package.optional-dependencies]
 benchmark = [
     { name = "asv" },
+    { name = "asv-runner" },
     { name = "obspy" },
     { name = "pandas" },
     { name = "pytest" },
@@ -500,6 +501,7 @@ benchmark = [
 ]
 dev = [
     { name = "asv" },
+    { name = "asv-runner" },
     { name = "mypy" },
     { name = "obspy" },
     { name = "pandas" },
@@ -530,6 +532,7 @@ test = [
 [package.dev-dependencies]
 benchmark = [
     { name = "asv" },
+    { name = "asv-runner" },
     { name = "obspy" },
     { name = "pandas" },
     { name = "pytest" },
@@ -573,8 +576,10 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "asv", marker = "extra == 'benchmark'", specifier = ">=0.6.6,<0.7" },
-    { name = "asv", marker = "extra == 'dev'", specifier = ">=0.6.6,<0.7" },
+    { name = "asv", marker = "extra == 'benchmark'", specifier = "==0.6.6" },
+    { name = "asv", marker = "extra == 'dev'", specifier = "==0.6.6" },
+    { name = "asv-runner", marker = "extra == 'benchmark'", specifier = "==0.3.1" },
+    { name = "asv-runner", marker = "extra == 'dev'", specifier = "==0.3.1" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.15,<2" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "obspy", marker = "extra == 'benchmark'", specifier = ">=1.4.2,<1.6" },
@@ -604,7 +609,8 @@ provides-extras = ["pandas", "geo", "test", "benchmark", "dev"]
 
 [package.metadata.requires-dev]
 benchmark = [
-    { name = "asv", specifier = ">=0.6.6,<0.7" },
+    { name = "asv", specifier = "==0.6.6" },
+    { name = "asv-runner", specifier = "==0.3.1" },
     { name = "obspy", specifier = ">=1.4.2,<1.6" },
     { name = "pandas", specifier = ">=2.1,<4" },
     { name = "pytest", specifier = ">=8,<9" },
