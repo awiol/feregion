@@ -18,8 +18,7 @@ from pathlib import Path
 def is_redirect(info: os.stat_result) -> bool:
     """Reject symbolic links and Windows reparse points without following them."""
     return stat.S_ISLNK(info.st_mode) or bool(
-        getattr(info, "st_file_attributes", 0)
-        & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+        getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
     )
 
 
@@ -154,13 +153,23 @@ def worker_evidence_root(conf_dir: str) -> Path:
     return measurement_root(Path(conf_dir), Path(override) if override else None)
 
 
-def write_diagnostic_output(path: Path, text: str, *, repository: Path) -> None:
+def write_diagnostic_output(
+    path: Path, text: str, *, repository: Path, inputs: tuple[Path, ...] = ()
+) -> None:
     """Write an explicitly selected diagnostic outside managed ASV authority.
 
     External ordinary output files and predecessor tox result files remain
-    supported. A diagnostic output cannot replace a raw or sealed ASV artifact.
+    supported. A diagnostic output cannot replace a raw or sealed ASV artifact
+    or a selected comparison input (including aliases).
     """
     destination = validate_path(path)
     if destination.is_relative_to(repository.resolve() / ".asv"):
         raise ValueError("diagnostic output must be outside retained ASV evidence")
+    for source in inputs:
+        # Resolve only the read source; the destination has already been checked
+        # in its original spelling. samefile also detects filesystem aliases.
+        if destination.resolve() == source.resolve() or (
+            destination.exists() and destination.samefile(source)
+        ):
+            raise ValueError(f"diagnostic output overlaps selected input: {source}")
     write_text(destination, text)

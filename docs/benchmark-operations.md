@@ -472,7 +472,11 @@ restoration checkout with no existing derived HTML and rebuild:
 uv run --locked --group benchmark python -m benchmarks.release_workflow report
 ```
 
-Preview through ASV's local HTTP server rather than opening `index.html` directly:
+Preview through ASV's HTTP server rather than opening `index.html` directly.
+Do not assume that the advertised loopback URL establishes a loopback-only bind:
+the pinned ASV implementation was observed in source review to bind an
+unspecified address. Use only a trusted environment or network access controls;
+external reachability and an explicit bind option have not been verified:
 
 ```bash
 uv run --locked --group benchmark \
@@ -489,7 +493,9 @@ together. The sidecars retain
 correctness, failure-state, requested-versus-observed environment meaning, and local
 report-rebuild provenance that raw ASV timing JSON does not encode by itself.
 
-Create one machine-readable handoff without derived HTML with:
+Quiesce all managed and external evidence writers before export. The exporter
+does not acquire the managed writer lock. Create one machine-readable handoff
+without derived HTML with:
 
 ```bash
 uv run --locked --group benchmark python -m benchmarks.evidence_bundle
@@ -501,6 +507,9 @@ manifest with SHA-256 values and present/missing evidence-family status, availab
 ASV results/state/run/environment/report records, normalized evidence, predecessor
 benchmark outputs, campaign definitions, configuration, and repository identity. Missing
 optional evidence families remain explicit and do not prevent creating a partial handoff.
+Unreadable existing subtrees and inconsistent terminal session inventories fail
+explicitly before replacement of an existing ZIP. Preserve damaged evidence
+separately for diagnosis; do not edit the seal or receipt to make export succeed.
 Generated `.asv/html` remains excluded because the retained report record identifies the
 local rebuild outcome without treating derived HTML as authoritative evidence.
 
@@ -725,3 +734,21 @@ fresh ordinary directory and verify all member sizes and hashes. No automatic
 restore command or power-loss transaction is provided. Native ASV/Git tools and
 installed dependencies are trusted; direct unmanaged ASV invocations, external
 concurrent writers, and hostile filesystem changes are outside this contract.
+
+
+## DEC-092 preservation and initialization recovery
+
+An export reconciles archived terminal payload hashes with the archived session
+manifest. An absent optional family remains allowed; an enumeration/read failure
+or incomplete terminal inventory does not produce a successful export. Complete
+failed and unconfirmed sessions remain diagnostic. Standalone comparison output
+must be disjoint from all selected input reports, including aliases.
+
+A new session becomes discoverable only after its complete initial manifest is
+published with the session directory. If begin fails before that rename, no
+canonical session exists. If interrupted afterward, preserve the started session
+and use a fresh ID. With all writers quiescent, inspect any abandoned
+`.asv/feregion-session-init-*` workspace before cleanup; never promote its contents
+or manufacture a receipt. An existing canonical session missing a manifest is
+still a damaged session, not an automatically ignored startup workspace. Keep
+original evidence and investigate its identity before operator repair.

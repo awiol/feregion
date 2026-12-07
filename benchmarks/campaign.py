@@ -625,11 +625,7 @@ def _observed_runner_versions(
 ) -> tuple[str, ...]:
     """Return runner versions observed for the campaign's expected environments."""
 
-    root = (
-        measurement_root(repository, evidence_root)
-        / "feregion-environments"
-        / component(commit)
-    )
+    root = measurement_root(repository, evidence_root) / "feregion-environments" / component(commit)
     validate_tree(root, root=repository.resolve())
     expected = set(environments)
     versions: set[str] = set()

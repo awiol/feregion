@@ -129,8 +129,8 @@ def install_report_extension(html_dir: Path) -> None:
     fork of its frontend.
     """
 
-    html_dir = html_dir.resolve()
     validate_tree(html_dir)
+    html_dir = html_dir.resolve()
     index_path = html_dir / "index.html"
     text = index_path.read_text(encoding="utf-8")
     if _REPORT_MARKER not in text:

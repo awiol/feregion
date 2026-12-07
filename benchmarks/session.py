@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -62,17 +63,30 @@ def begin(root: Path, *, campaign_id: str, commits: list[str]) -> None:
     validate_campaign_id(campaign_id)
     _validate_commits(commits)
     root = _require_session_root(root)
-    root.mkdir(parents=True, exist_ok=False)
-    _write(
-        root,
-        {
-            "schema_version": 2,
-            "session_id": root.name,
-            "campaign_id": campaign_id,
-            "commits": commits,
-            "state": "started",
-        },
-    )
+    root.parent.mkdir(parents=True, exist_ok=True)
+    if root.exists():
+        raise FileExistsError(f"session already exists: {root}")
+    # Build the first record outside the canonical discovery namespace. Under
+    # the managed writer lock, the final directory rename publishes it at once.
+    with tempfile.TemporaryDirectory(
+        prefix="feregion-session-init-", dir=root.parent.parent
+    ) as staging:
+        initial = Path(staging) / root.name
+        initial.mkdir()
+        _write(
+            initial,
+            {
+                "schema_version": 2,
+                "session_id": root.name,
+                "campaign_id": campaign_id,
+                "commits": commits,
+                "state": "started",
+            },
+        )
+        _require_session_root(root)
+        if root.exists():
+            raise FileExistsError(f"session already exists: {root}")
+        initial.rename(root)
 
 
 def finish(root: Path, *, successful: bool) -> None:

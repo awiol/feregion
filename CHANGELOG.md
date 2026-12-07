@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0b10 — 2026-12-04
+
+- Apply DEC-092: propagate evidence enumeration errors and reconcile archived terminal session inventories before replacing an export. Protect selected standalone comparison inputs. Publish the initial session manifest and directory together; validate original report-extension destination spelling.
+- Apply reported b9 formatter changes and clarify export quiescence, ordinary permission bits, and ASV preview exposure. No FE data, lookup, deprecation, performance threshold or promotion-policy change.
+
 ## 0.7.0b9 — 2026-12-04
 
 - Adopt the four reviewed static corrections from the corrected b8 checkpoint.

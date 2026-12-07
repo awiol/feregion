@@ -210,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         comparison = compare_reports(
             load_report(args.baseline), load_report(args.candidate), threshold=args.threshold
         )
-    except (KeyError, TypeError, ValueError, ReleaseBenchmarkError) as exc:
+    except (KeyError, OSError, TypeError, ValueError, ReleaseBenchmarkError) as exc:
         parser.exit(2, f"error: {exc}\n")
 
     if args.format == "json":
@@ -218,7 +218,15 @@ def main(argv: list[str] | None = None) -> int:
     else:
         text = render_markdown(comparison)
     if args.output:
-        write_diagnostic_output(args.output, text, repository=Path(__file__).resolve().parents[1])
+        try:
+            write_diagnostic_output(
+                args.output,
+                text,
+                repository=Path(__file__).resolve().parents[1],
+                inputs=(args.baseline, args.candidate),
+            )
+        except (OSError, ValueError) as exc:
+            parser.exit(2, f"error: {exc}\n")
     print(text, end="")
     if args.fail_on_trigger and comparison["review_triggered"]:
         return 3

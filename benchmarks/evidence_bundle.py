@@ -156,12 +156,17 @@ def _files_under(
     if not _validate_directory_chain(root, boundary):
         return []
     files: list[EvidenceFile] = []
-    for current, directory_names, file_names in os.walk(root, topdown=True, followlinks=False):
+    def fail_walk(error: OSError) -> None:
+        raise EvidenceBundleError(f"cannot enumerate retained evidence: {error}") from error
+
+    for current, directory_names, file_names in os.walk(
+        root, topdown=True, onerror=fail_walk, followlinks=False
+    ):
         current_path = Path(current)
         for directory_name in tuple(directory_names):
             directory = current_path / directory_name
             directory_stat = directory.lstat()
-            if stat.S_ISLNK(directory_stat.st_mode):
+            if is_redirect(directory_stat):
                 raise EvidenceBundleError(
                     f"symbolic-link directory is not valid retained evidence: {directory}"
                 )
@@ -214,8 +219,9 @@ def _environment_metadata_files(root: Path, *, containment_root: Path) -> list[E
 
     def directories(parent: Path) -> Iterator[Path]:
         for child in sorted(parent.iterdir()):
-            mode = child.lstat().st_mode
-            if stat.S_ISLNK(mode):
+            info = child.lstat()
+            mode = info.st_mode
+            if is_redirect(info):
                 raise EvidenceBundleError(
                     f"symbolic-link directory is not valid retained evidence: {child}"
                 )
@@ -358,7 +364,9 @@ def collect_evidence_files() -> list[EvidenceFile]:
             containment_root=PROJECT_ROOT,
         )
     )
-    for path in sorted(PROJECT_ROOT.glob("benchmark*.json")):
+    for path in sorted(PROJECT_ROOT.iterdir()):
+        if not path.match("benchmark*.json"):
+            continue
         files.append(
             _regular_file(
                 path,
@@ -508,6 +516,42 @@ def _archive_evidence_file(archive: zipfile.ZipFile, item: EvidenceFile) -> dict
     }
 
 
+def _verify_session_members(
+    archive: zipfile.ZipFile, inventory: Sequence[dict[str, object]]
+) -> None:
+    """Reconcile archived terminal payload hashes with each session's own inventory.
+
+    Export preserves failed and unconfirmed sessions too; it never grants
+    eligibility. A damaged terminal inventory requires explicit operator action,
+    not a silently incomplete successful preservation archive.
+    """
+    sessions = PROJECT_ROOT / ".asv" / "feregion-sessions"
+    if not _validate_directory_chain(sessions, PROJECT_ROOT):
+        return
+    hashes = {str(item["path"]): item["sha256"] for item in inventory}
+    for root in sorted(sessions.iterdir()):
+        prefix = f"asv/feregion-sessions/{root.name}/"
+        manifest_name = prefix + "session.json"
+        if manifest_name not in hashes:
+            raise EvidenceBundleError(f"missing session manifest in export: {root}")
+        try:
+            payload = json.loads(archive.read(manifest_name))
+            state = payload["state"]
+            if state in {"sealed", "failed"}:
+                actual = {
+                    name.removeprefix(prefix): digest
+                    for name, digest in hashes.items()
+                    if name.startswith(prefix)
+                    and name not in {manifest_name, prefix + "success.json"}
+                }
+                if payload["files"] != actual:
+                    raise EvidenceBundleError(f"session payload inventory mismatch: {root}")
+            elif state != "started":
+                raise EvidenceBundleError(f"unknown session state in export: {root}")
+        except (KeyError, TypeError, ValueError) as exc:
+            raise EvidenceBundleError(f"invalid session manifest in export: {root}") from exc
+
+
 def default_output_path() -> Path:
     """Return a timestamped default handoff path below ``dist/benchmarks``."""
 
@@ -545,6 +589,9 @@ def create_bundle(output: Path) -> tuple[Path, dict[str, object]]:
                 "benchmark-evidence-manifest.json",
                 json.dumps(manifest, indent=2, sort_keys=True) + "\n",
             )
+        # Read back the archived manifest bytes, not a later filesystem read.
+        with zipfile.ZipFile(temporary) as archive:
+            _verify_session_members(archive, inventory)
         validate_path(output)
         os.replace(temporary, output)
         temporary = None
@@ -569,8 +616,12 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     """Create the evidence handoff and print a compact machine-readable result."""
 
-    args = _parser().parse_args(argv)
-    output, manifest = create_bundle(args.output or default_output_path())
+    parser = _parser()
+    args = parser.parse_args(argv)
+    try:
+        output, manifest = create_bundle(args.output or default_output_path())
+    except (EvidenceBundleError, OSError, ValueError) as exc:
+        parser.exit(2, f"error: {exc}\n")
     payload = {
         "output": str(output),
         "sha256": _sha256(output),

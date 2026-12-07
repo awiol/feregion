@@ -433,6 +433,7 @@ def test_native_cache_accepts_normal_interpreter_symlinks(tmp_path, monkeypatch)
     constraints.parent.mkdir(parents=True)
     constraints.write_text("asv-runner==0.3.1\n")
     calls = []
+
     def invoke(*args, **kwargs):
         calls.append(args)
         return SimpleNamespace(returncode=0)

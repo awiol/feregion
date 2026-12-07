@@ -252,3 +252,12 @@ containment, delegated ASV destinations, export and projection overlap, lock
 ownership, and replacement failure. Existing session, reporting and evidence
 contracts remain covered by the b8 and benchmark-contract test modules.
 Native ASV execution and platform qualification remain distinct obligations.
+
+
+### DEC-092 corrective verification links
+
+REQ-PERF-010/-022/-024/-031: `tests/test_07_b10_preservation.py` covers traversal
+failure, archived inventory completeness, preservation of comparison operands
+and aliases, initial write and rename failures, continued unrelated projection,
+damaged visible sessions, and direct HTML-root validation. Native affected
+journeys and the DCR continuation remain separate evidence obligations.

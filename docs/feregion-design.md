@@ -1082,3 +1082,18 @@ selected; they cannot overlap retained ASV authority. Native environment
 interiors and Git storage remain trusted tool-owned state. Recovery uses the
 existing stable report backup and actual terminal success receipt; no new
 transaction, authentication or power-loss guarantee is introduced.
+
+
+### Evidence preservation and startup publication (DEC-092)
+
+The exporter propagates traversal errors and checks terminal payload membership
+and SHA-256 against the archived session manifest before replacing the prior ZIP.
+Missing optional evidence is not equivalent to unreadable retained evidence.
+Export is operator-quiescent and does not establish release eligibility. The
+standalone comparison loaders bind exact selected source paths to the output
+policy. Direct report extension validates the uncanonicalized destination.
+Session begin stages its first record in a private sibling workspace under `.asv`,
+then renames the complete directory into canonical session discovery under the
+managed lock. Unpublished staging remains outside discovery and export; a
+published started session is ineligible and not reusable. A damaged visible
+session still fails explicitly. No power-loss or arbitrary-writer guarantee is added.

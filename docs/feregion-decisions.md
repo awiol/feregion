@@ -1665,7 +1665,7 @@ changed rationale as historical fact.
   replacement; do not open or remove pre-existing predictable temporary paths.
   Failure before replacement preserves the previous file. Failure or interruption
   after replacement can leave the new file; report diagnostics must describe the
-  observed effect. Preserve existing permission bits and ordinary umask semantics.
+  observed effect. Preserve existing ordinary permission bits (not set-ID bits) and ordinary umask semantics.
   The existing stable report backup and terminal receipt semantics remain in force.
 - **Decision:** Preflight managed ASV result/report trees before invoking a native
   writer; validate worker-owned sidecar paths independently. Retained source trees
@@ -1682,3 +1682,38 @@ changed rationale as historical fact.
   publication and failure recovery. Native pinned ASV and platform-specific
   behavior remain separate qualification obligations. No promotion requirement,
   FE mapping, performance threshold or deprecation policy changes.
+
+
+## `DEC-092` — Evidence preservation and initial session publication
+
+- **Context:** Independent b9 review F-B9-01/-02/-03/-05 found silent incomplete
+  export, initial-manifest failure obstructing unrelated history, late direct
+  report-path validation, and comparison input replacement. F-B9-04 identifies
+  exact configured formatting failures.
+- **Decision:** Export requires a quiescent evidence store; it does not acquire
+  the writer lock. A genuinely absent optional family is allowed; enumeration
+  or read failures of existing evidence are not. Before replacing an archive,
+  reconcile each archived terminal manifest's declared payload inventory with
+  the actual archived payload hashes. Preserve complete failed and unconfirmed
+  sessions without conferring eligibility. Reject an incomplete or ambiguous
+  terminal inventory; retain the previous export and preserve the original
+  evidence separately for diagnosis. Do not repair a manifest or receipt.
+- **Decision:** Comparison commands must bind the selected input set to the
+  output guard, including equivalent spellings and filesystem aliases. Preserve
+  ordinary disjoint output paths. Validate the original direct HTML extension
+  destination before resolving it.
+- **Decision:** Under the existing managed writer lock, construct the initial
+  session record in an exclusive staging directory outside session discovery,
+  then publish the directory by rename. A failure before publication leaves no
+  canonical session; after publication the complete started record remains
+  ineligible. Do not reuse a published ID or silently ignore a damaged canonical
+  session. An abandoned `feregion-session-init-*` staging directory is not a
+  published session and requires operator inspection before cleanup. This is
+  ordinary interruption recovery, not hostile concurrent or power-loss durability.
+- **Decision:** Keep the prior report/receipt policy and promotion requirements.
+  ASV preview is not established as loopback-only; use a trusted environment or
+  network access controls. No new server implementation is authorized.
+- **Verification:** `tests/test_07_b10_preservation.py`, original reviewer
+  discriminators, native retained export/restore controls, exact candidate
+  static/native qualification and continuation of the b9 DCR ledger. No change
+  to numerical lookup or release threshold.

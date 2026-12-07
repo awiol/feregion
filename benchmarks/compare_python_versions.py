@@ -56,6 +56,11 @@ def _python_key(version: str) -> tuple[int, ...]:
         raise BenchmarkComparisonError(f"invalid Python version in benchmark: {version}") from exc
 
 
+def _selected_paths(input_dir: Path) -> tuple[Path, ...]:
+    """Enumerate the exact comparison inputs, propagating directory read errors."""
+    return tuple(sorted(path for path in input_dir.iterdir() if path.match("python-*.json")))
+
+
 def load_reports(input_dir: Path) -> dict[str, dict[str, Any]]:
     """Load benchmark JSON files from ``input_dir`` keyed by Python major/minor.
 
@@ -70,8 +75,15 @@ def load_reports(input_dir: Path) -> dict[str, dict[str, Any]]:
             major/minor environments are present.
     """
 
+    return _load_selected_reports(_selected_paths(input_dir), input_dir)
+
+
+def _load_selected_reports(
+    paths: tuple[Path, ...], input_dir: Path
+) -> dict[str, dict[str, Any]]:
+    """Parse exactly the selected files so output checks use the same input set."""
     reports: dict[str, dict[str, Any]] = {}
-    for path in sorted(input_dir.glob("python-*.json")):
+    for path in paths:
         report = json.loads(path.read_text(encoding="utf-8"))
         full_version = str(report["environment"]["python"])
         parts = full_version.split(".")
@@ -291,18 +303,27 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        reports = load_reports(args.input_dir)
+        selected = _selected_paths(args.input_dir)
+        reports = _load_selected_reports(selected, args.input_dir)
         missing = sorted(set(args.require_python) - set(reports), key=_python_key)
         if missing:
             raise BenchmarkComparisonError(
                 "missing required Python benchmark(s): " + ", ".join(missing)
             )
         text = render_report(reports)
-    except (BenchmarkComparisonError, KeyError, TypeError, ValueError) as exc:
+    except (BenchmarkComparisonError, KeyError, OSError, TypeError, ValueError) as exc:
         parser.exit(2, f"error: {exc}\n")
 
     if args.output:
-        write_diagnostic_output(args.output, text, repository=Path(__file__).resolve().parents[1])
+        try:
+            write_diagnostic_output(
+                args.output,
+                text,
+                repository=Path(__file__).resolve().parents[1],
+                inputs=selected,
+            )
+        except (OSError, ValueError) as exc:
+            parser.exit(2, f"error: {exc}\n")
     print(text, end="")
     return 0
 

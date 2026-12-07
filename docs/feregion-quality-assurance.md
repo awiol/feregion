@@ -182,3 +182,11 @@ and output overlap, preservation of existing evidence, worker path validation,
 and unchanged report recovery. Run the maintained native lifecycle checks with
 real pinned ASV; fixture preflight success does not qualify native ASV or
 platform-specific behavior. Promotion gates are unchanged.
+
+
+DEC-092 adds fail-closed export traversal and terminal inventory checks, selected
+comparison input preservation, direct report path validation, and initial session
+publication fault checks. Verify pre/post-publication interruption and unrelated
+history recovery; keep damaged visible sessions explicit. Repeat affected native
+export/restore and report journeys on the exact successor. Native b9 observations
+remain predecessor evidence; neither the DCR nor promotion gates are waived.

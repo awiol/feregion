@@ -354,6 +354,9 @@ contract at configuration and direct construction. Managed evidence writes must
 reject symlink redirection under their repository evidence namespace. Apply the
 DEC-091 containment, file-type, temporary-write and destination-ownership rules
 at every project-owned managed write and before delegated native evidence writes.
+Apply DEC-092 to export enumeration and terminal inventory reconciliation, selected
+comparison input/output disjointness, initial session publication and original
+report destination validation.
 
 **REQ-PERF-011** — The campaign CLI must translate operator intent into ASV
 configuration and commands. It must not independently implement benchmark timing,

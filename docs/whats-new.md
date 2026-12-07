@@ -42,6 +42,16 @@ CLI, pandas, GeoJSON, explicit engines, FE assets and lookup algorithms did not
 change in the initial deprecation tranche. Subsequent beta corrections are listed below. Compatibility warning tests supplement rather than replace the numerical
 and scientific tests.
 
+### 0.7.0b10 — 2026-12-04
+
+The preservation correction rejects unreadable retained subtrees and incomplete
+terminal inventories before replacing a previous evidence ZIP. Derived standalone
+comparisons cannot overwrite their selected inputs. Initial session creation
+publishes the complete started record with its directory; an abandoned staging
+directory is not a measurement session. Direct report extension checks the
+original path before canonicalization. The b9 native evidence remains predecessor
+evidence; exact successor qualification and promotion requirements remain open.
+
 ### 0.7.0b9 — 2026-12-04
 
 This corrective beta strengthens managed benchmark evidence containment. It retains
