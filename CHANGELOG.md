@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0rc2 — 2026-12-04
+
+- Apply the two mechanical formatting corrections reported during RC1 qualification; no benchmark or runtime behavior changes. Retain DEC-093 and all stable-release gates. Correct the separate qualification harness to compare the actual staged fixture rather than a different report instance. Exact RC2 qualification and owner decisions remain outstanding.
+
 ## 0.7.0rc1 — 2026-12-04
 
 - Enter release-candidate maturity under DEC-093; freeze features and distinguish RC entry from stable-release acceptance. Preserve the b10 implementation, data, interfaces, dependencies and benchmark threshold; update version metadata and contract synchronization tests.

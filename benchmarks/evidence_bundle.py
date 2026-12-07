@@ -156,6 +156,7 @@ def _files_under(
     if not _validate_directory_chain(root, boundary):
         return []
     files: list[EvidenceFile] = []
+
     def fail_walk(error: OSError) -> None:
         raise EvidenceBundleError(f"cannot enumerate retained evidence: {error}") from error
 

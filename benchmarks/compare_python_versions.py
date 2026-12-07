@@ -78,9 +78,7 @@ def load_reports(input_dir: Path) -> dict[str, dict[str, Any]]:
     return _load_selected_reports(_selected_paths(input_dir), input_dir)
 
 
-def _load_selected_reports(
-    paths: tuple[Path, ...], input_dir: Path
-) -> dict[str, dict[str, Any]]:
+def _load_selected_reports(paths: tuple[Path, ...], input_dir: Path) -> dict[str, dict[str, Any]]:
     """Parse exactly the selected files so output checks use the same input set."""
     reports: dict[str, dict[str, Any]] = {}
     for path in paths:

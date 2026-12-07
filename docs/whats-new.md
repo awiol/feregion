@@ -42,6 +42,12 @@ CLI, pandas, GeoJSON, explicit engines, FE assets and lookup algorithms did not
 change in the initial deprecation tranche. Subsequent beta corrections are listed below. Compatibility warning tests supplement rather than replace the numerical
 and scientific tests.
 
+### 0.7.0rc2 — 2026-12-04
+
+This candidate contains two formatting corrections and version/history updates only.
+There is no new consumer migration step. RC1 native results remain predecessor
+evidence; final exact-candidate checks and owner dispositions remain required.
+
 ### 0.7.0rc1 — 2026-12-04
 
 This candidate freezes the consumer implementation from b10 while final qualification
