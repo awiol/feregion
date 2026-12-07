@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Current beta quality contract |
+| Status | Current release-candidate quality contract |
 | Current target | `0.7.0` compatibility-name deprecation introduction; canonical 0.6 matrix/split contracts retained |
 
 The ASV-derived path is the primary benchmark authority; the 0.4 migration is closed.
@@ -84,10 +84,10 @@ closure obligations. No deprecation is introduced merely by rebasing 0.5. Exact
 candidate benchmark, static, packaging, source-oracle, and hosted-CI outcomes remain
 release evidence rather than assumptions.
 
-Alpha or beta maturity does not mean that all applicable release gates passed,
+Prerelease maturity does not mean that all applicable release gates passed,
 that scientific validation is complete, or that public distribution is approved.
 
-A beta candidate must not be described as **release-validated**,
+A prerelease candidate must not be described as **release-validated**,
 **promotion-gate complete**, or ready for unqualified external publication
 unless all of these conditions hold on one exact candidate source state:
 
@@ -111,7 +111,7 @@ unless all of these conditions hold on one exact candidate source state:
    distribution. This document does not provide that legal determination.
 5. No open major behavioral or data-loss defect remains.
 
-An explicitly authorized beta source handoff may have partial verification.
+An explicitly authorized prerelease source handoff may have partial verification.
 Every unavailable or failed required gate must remain visible in its delivery
 evidence and retains its normal blocking effect on stronger release claims.
 
@@ -172,8 +172,9 @@ rendering, recovery and exact Git modes. Legacy sessions can support diagnostic
 history but cannot satisfy QG-PERF. Verify report installation separately from
 record/cleanup and public deployment. C01–C11 are the b7 consolidated correction
 scope; b7 native test/oracle and diagnostic results remain predecessor evidence.
-Do not promote until the exact successor passes applicable gates and the owner
-resolves repository/baseline authority and source-data rights.
+Stable-release acceptance requires the exact successor to pass applicable gates
+and the owner to resolve repository/baseline authority and source-data rights.
+RC entry follows DEC-093 below.
 
 DEC-091 additionally requires evidence-containment checks for every affected
 managed writer and native delegation boundary. Test redirected parent/leaf
@@ -189,4 +190,36 @@ comparison input preservation, direct report path validation, and initial sessio
 publication fault checks. Verify pre/post-publication interruption and unrelated
 history recovery; keep damaged visible sessions explicit. Repeat affected native
 export/restore and report journeys on the exact successor. Native b9 observations
-remain predecessor evidence; neither the DCR nor promotion gates are waived.
+remain predecessor evidence. DEC-093 changes the timing of RC entry checks;
+it does not waive applicable stable-release gates or establish DCR closure.
+
+## Release-candidate entry and stable-release acceptance (DEC-093)
+
+The owner may authorize an internal RC source handoff after intended functionality
+is complete and the available evidence identifies no known outstanding major
+runtime, scientific-correctness, public compatibility, consumer-documentation,
+or required-release-evidence-invalidating defect. Corrections with incomplete
+independent verification remain provisional; uncertainty is not proof of absence
+of defects. Review the exact predecessor, RC delta and known finding dispositions
+before entry. Freeze feature development.
+
+Peripheral maintainer-tooling findings and incomplete DCR coverage may remain
+open during RC qualification if the entry assessment explains why the remaining
+risk does not presently invalidate required evidence or consumer behavior.
+Record their status, consequence, responsible owner and verification or explicit
+disposition required before stable acceptance. If a material blocker emerges,
+mark RC readiness blocked and correct it before a subsequent RC; do not revert
+prerelease precedence to beta on the same release core.
+
+The applicable gates above remain mandatory for stable-release acceptance.
+Authoritative repository integration and its committed lock are required for
+locked qualification; a derived reviewer lock is not that authority. Incomplete
+DCR and deferred findings must be assessed for impact on these gates; neither
+RC entry nor a missing check counts as acceptance, exception approval or closure.
+Source-data rights require an appropriate disposition before affected external
+publication. The owner must separately authorize stable acceptance and external
+publication.
+
+The Python distribution version identifies the RC stage. The Trove classifier
+remains `Development Status :: 4 - Beta` for this prerelease rather than
+advertising production/stable maturity; no dedicated RC classifier exists.

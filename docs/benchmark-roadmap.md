@@ -57,3 +57,12 @@ requirement.
 Review this roadmap during later beta/release-candidate work and when materially new
 benchmark evidence is acquired. Moving an item into implementation requires an explicit
 requirement/design decision rather than editing this roadmap alone.
+
+## Release-candidate freeze
+
+DEC-093 freezes discretionary feature development for the current release line.
+The roadmap items above remain proposals, not RC acceptance requirements. Continue
+outstanding evidence-preservation closure, DCR disposition and native qualification
+under the maintained quality contract. Required release evidence must not be
+invalidated by a deferred maintainer-tooling finding. Do not change the accepted
+benchmark threshold or substitute diagnostic evidence for the release comparison.

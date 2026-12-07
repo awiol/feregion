@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Behavioral contract series | `0.2` |
-| Status | Current beta design |
+| Status | Current release-candidate design |
 | Implemented target | `0.7.0` compatibility-name deprecation under `DEC-079`; 0.6 matrix/split APIs retained; `0.4` ASV authority retained |
 
 The ASV-derived path is the primary benchmark authority; the 0.4 migration is closed.

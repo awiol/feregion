@@ -42,13 +42,14 @@ def test_prerelease_maturity_metadata_is_consistent() -> None:
 
     data = _pyproject()
     version = data["project"]["version"]
-    match = re.fullmatch(r"\d+\.\d+\.\d+(a|b)(\d+)", version)
+    match = re.fullmatch(r"\d+\.\d+\.\d+(a|b|rc)(\d+)", version)
     assert match is not None, "update maturity synchronization for a new release stage"
 
-    stage = {"a": "alpha", "b": "beta"}[match.group(1)]
+    stage = {"a": "alpha", "b": "beta", "rc": "release-candidate"}[match.group(1)]
     classifier = {
         "alpha": "Development Status :: 3 - Alpha",
         "beta": "Development Status :: 4 - Beta",
+        "release-candidate": "Development Status :: 4 - Beta",
     }[stage]
     classifiers = data["project"]["classifiers"]
     development_classifiers = [
@@ -238,7 +239,7 @@ def test_maintained_target_headers_match_package_release_core() -> None:
     """Current contract headers must agree on the package major/minor target core."""
 
     version = _pyproject()["project"]["version"]
-    match = re.fullmatch(r"(\d+)\.(\d+)\.\d+(?:a|b)\d+", version)
+    match = re.fullmatch(r"(\d+)\.(\d+)\.\d+(?:a|b|rc)\d+", version)
     assert match is not None, "update target-core synchronization for a new release stage"
     target_core = f"{match.group(1)}.{match.group(2)}.0"
 
@@ -583,3 +584,14 @@ def test_current_user_docs_do_not_teach_deprecated_geographic_callables() -> Non
     assert "get_default_lookup()" in guide
     assert "GeoJSON `lookup=`" in guide
     assert "historical" in history.split("## 0.1 — ", 1)[1]
+
+
+def test_release_candidate_policy_preserves_release_validation() -> None:
+    """RC metadata must retain separate entry, release and publication obligations."""
+
+    quality = (DOCS / "feregion-quality-assurance.md").read_text(encoding="utf-8")
+    requirements = (DOCS / "feregion-engineering-requirements.md").read_text(encoding="utf-8")
+    assert "Release-candidate entry and stable-release acceptance (DEC-093)" in quality
+    assert "applicable gates above remain mandatory for stable-release acceptance" in quality
+    assert "RC entry must not waive applicable exact-source" in requirements
+    assert "before affected external\npublication" in quality

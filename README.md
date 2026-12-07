@@ -15,6 +15,10 @@ impact, compatibility notes, and usage examples for every minor line, see
 `docs/whats-new.md`. `CHANGELOG.md` remains the concise release-by-release
 historical record.
 
+The current development line is a release candidate undergoing qualification.
+This designation does not establish stable-release acceptance or authorize external
+distribution; see `docs/feregion-quality-assurance.md` for the evidence gates.
+
 ## Install with uv
 
 Add the core package:

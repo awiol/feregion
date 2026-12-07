@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Current beta engineering contract |
+| Status | Current release-candidate engineering contract |
 | Current target | `0.7.0` Tranche-A deprecation introduction under `DEC-079`; accepted 0.6 matrix/split contracts retained |
 
 The ASV-derived path is the primary benchmark authority; the 0.4 migration is closed.
@@ -690,12 +690,12 @@ required evidence, its acceptance condition, exception authority, and retained
 evidence. A passing process check must not be promoted into a stronger product
 claim.
 
-**REQ-PKG-015** — A beta candidate must not be described as release-validated
+**REQ-PKG-015** — A prerelease candidate must not be described as release-validated
 or promotion-gate complete without an observed hosted-CI run for the exact
 candidate source state, including the supported-Python matrix, static checks,
 direct ObsPy oracle, lower-bound dependency compatibility, build, and clean
 wheel verification. That stronger claim also requires a committed `uv.lock` or
-an explicitly approved alternative resolved-dependency record. A beta source
+an explicitly approved alternative resolved-dependency record. A prerelease source
 handoff with partial verification must disclose the missing evidence instead of
 converting it into a pass.
 
@@ -739,7 +739,6 @@ or installation strategy changes. Hosted lower-bound CI must execute that same
 named minimum environment so local and hosted dependency-range checks do not
 maintain separate test definitions.
 
-
 **REQ-PKG-020** — Because the distributed package ships `py.typed`, local
 pre-commit verification and hosted quality verification must run a supported
 static type checker over the public package modules and a small
@@ -755,6 +754,15 @@ Ordinary pull-request tests must remain network-independent.
 
 
 **REQ-PKG-022** — A source distribution retained as exact-target package or release evidence must be built from the frozen source-recovery authority. Every source-controlled file represented in the sdist must match the authoritative source bytes exactly. Generated packaging metadata may be additional members but must be identifiable as generated output. A source/sdist mismatch must fail the packaging gate rather than be explained away by matching version metadata or a successful wheel build.
+
+**REQ-PKG-023** — RC entry must be authorized separately from stable-release
+acceptance under DEC-093. The entry assessment must identify no known outstanding
+major consumer-behavior, scientific-correctness, compatibility, consumer-documentation
+or required-release-evidence-invalidating defect. Outstanding qualification,
+peripheral maintainer findings and DCR limitations must remain visible with their
+consequences and required dispositions. RC entry must not waive applicable exact-source
+release-validation gates or authorize external distribution. A later material blocker
+must block readiness until corrected and verified; feature development remains frozen.
 
 ## Final 0.4 closure
 

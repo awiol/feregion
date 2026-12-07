@@ -1717,3 +1717,28 @@ changed rationale as historical fact.
   discriminators, native retained export/restore controls, exact candidate
   static/native qualification and continuation of the b9 DCR ledger. No change
   to numerical lookup or release threshold.
+
+## `DEC-093` — Separate release-candidate entry from stable acceptance
+
+- **Context:** After the preservation corrections in DEC-092, the owner judged
+  continued beta iteration disproportionate to the known consumer-library risk.
+  Native predecessor verification was substantial; exact corrective-candidate
+  closure and qualification remain incomplete.
+- **Decision:** Authorize an internal RC source candidate with feature development
+  frozen, using the corrected beta implementation unchanged apart from version
+  and associated release metadata, contract and synchronization tests. Adopt the
+  RC entry and stable-acceptance rule in the quality-assurance document. No known
+  outstanding major consumer or release-evidence-invalidating defect is acceptable
+  for entry. Peripheral findings and DCR completion may be deferred during RC;
+  preserve them, do not declare closure. Supersedes pre-promotion timing in
+  DEC-090–092 for RC entry only; extends DEC-033. Retain all applicable stable
+  release gates and the rights and publication authority boundaries.
+- **Alternatives:** Another beta pending exhaustive review (rejected as disproportionate
+  to known consumer risk); treat entry as release validation (rejected as unsupported).
+- **Consequences:** Exact-candidate qualification occurs during RC. The version
+  identifies the stage; the Beta Trove classifier remains until stable acceptance.
+  No numerical, scientific-data, deprecation, dependency or benchmark-policy change.
+- **Verification and review trigger:** Review the version/contract delta, run metadata
+  and applicable regressions, preserve prior evidence and complete open qualification.
+  If a material blocker emerges, block readiness and correct before another RC.
+  Stable acceptance and external publication require separate owner authorization.

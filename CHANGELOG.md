@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0rc1 — 2026-12-04
+
+- Enter release-candidate maturity under DEC-093; freeze features and distinguish RC entry from stable-release acceptance. Preserve the b10 implementation, data, interfaces, dependencies and benchmark threshold; update version metadata and contract synchronization tests.
+- Exact-candidate qualification, independent correction closure, DCR dispositions, authoritative repository/lock, accepted performance baseline, data rights and stable acceptance remain outstanding. No external publication is authorized by this candidate.
+
 ## 0.7.0b10 — 2026-12-04
 
 - Apply DEC-092: propagate evidence enumeration errors and reconcile archived terminal session inventories before replacing an export. Protect selected standalone comparison inputs. Publish the initial session manifest and directory together; validate original report-extension destination spelling.
