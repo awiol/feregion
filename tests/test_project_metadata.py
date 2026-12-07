@@ -542,3 +542,44 @@ def test_ai_provenance_metadata_and_sdist_contract() -> None:
     assert "AI_PROVENANCE.md" in readme
     decisions = (DOCS / "feregion-decisions.md").read_text(encoding="utf-8")
     assert decisions.count("## `DEC-065` — Separate AI development provenance") == 1
+
+
+def test_current_user_docs_do_not_teach_deprecated_geographic_callables() -> None:
+    """Keep executable examples on the explicit 0.7 API while preserving history.
+
+    The README and guides are independently copied into downstream examples. A
+    previously supported generic geographical name now emits a warning, so a
+    historical feature explanation must not present an executable deprecated
+    function call as the recommended contemporary usage. The narrative may
+    still name those aliases when explaining historical versions and migration.
+    """
+
+    documents = ("README.md", "docs/user-guide.md", "docs/whats-new.md")
+    old_calls = (
+        "lookup_number",
+        "lookup_region",
+        "lookup_numbers",
+        "number_to_name",
+        "numbers_to_names",
+    )
+    for relative in documents:
+        text = (PROJECT_ROOT / relative).read_text(encoding="utf-8")
+        for index, block in enumerate(re.findall(r"```python\n(.*?)```", text, re.DOTALL)):
+            for old in old_calls:
+                assert not re.search(rf"\bferegion\.{old}\s*\(", block), (
+                    f"{relative} Python block {index + 1} teaches deprecated {old}"
+                )
+        assert "lookup_geographic_number" in text
+
+    readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
+    guide = (PROJECT_ROOT / "docs/user-guide.md").read_text(encoding="utf-8")
+    history = (PROJECT_ROOT / "docs/whats-new.md").read_text(encoding="utf-8")
+    for text in (readme, guide, history):
+        assert "DeprecationWarning" in text
+        assert "GeographicRegion" in text
+        assert "lookup_geographic_numbers_from_vectors" in text
+    assert "no scheduled removal" in readme.lower()
+    assert "no removal release or deadline" in guide.lower()
+    assert "get_default_lookup()" in guide
+    assert "GeoJSON `lookup=`" in guide
+    assert "historical" in history.split("## 0.1 — ", 1)[1]

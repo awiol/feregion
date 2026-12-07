@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Current alpha engineering contract |
+| Status | Current beta engineering contract |
 | Current target | `0.7.0` Tranche-A deprecation introduction under `DEC-079`; accepted 0.6 matrix/split contracts retained |
 
 The ASV-derived path is the primary benchmark authority; the 0.4 migration is closed.

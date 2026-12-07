@@ -56,7 +56,15 @@ The five deprecated functions also exist as same-named methods on
 The `Region` name is deprecated from both `feregion` and `feregion.types`.
 Imports of `Region` still return the identical `GeographicRegion` class (not a
 proxy). Normal Python warning filters may hide `DeprecationWarning`; users can
-run with `-W error::DeprecationWarning` to find legacy code.
+run with `-W error::DeprecationWarning` to find legacy code. For example,
+replace `from feregion import Region` with
+`from feregion import GeographicRegion`; for typed imports from
+`feregion.types`, replace `Region` with `GeographicRegion` there too. Direct
+canonical imports do not warn. A pre-existing `FlinnEngdahlLookup` instance
+can use the same explicit methods as the package root; the two natural batch
+representations remain supported independently. `get_default_lookup()` and the
+GeoJSON `lookup=` parameter have **not** been deprecated in 0.7. There is no
+scheduled removal release for any of the deprecated names.
 
 Use the interface matching the data already held and the result needed. Never
 stack already separate vectors or split an already assembled matrix solely to

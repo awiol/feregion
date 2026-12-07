@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Current alpha quality contract |
+| Status | Current beta quality contract |
 | Current target | `0.7.0` compatibility-name deprecation introduction; canonical 0.6 matrix/split contracts retained |
 
 The ASV-derived path is the primary benchmark authority; the 0.4 migration is closed.
@@ -127,3 +127,10 @@ build/install checks. Retain explicit evidence of suppressed warnings and
 warnings-as-errors. Exclude alias-call benchmark series because the delegate
 shares the canonical operation. A successful local compatibility suite does
 not establish full supported-runtime or release verification.
+
+For exact `0.7.0a3`, [hosted CI run 39536379732](https://github.com/awiol/feregion/actions/runs/39536379732)
+subsequently completed successfully with Python 3.11–3.15, minimum dependencies,
+Ruff/mypy, packaging, ASV benchmark-contract verification and the independent
+ObsPy oracle. The optional live ISC check was skipped. The run is a recorded
+**a3 verification result**, not automatic acceptance of a later source candidate,
+a performance-regression conclusion, or a normal public release.

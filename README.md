@@ -123,10 +123,16 @@ that are active in the lookup table; retired identifiers 172, 299, and 550 are
 not valid direct geographical inputs even though historical name slots are
 retained in the packaged source-derived name array.
 
-The pre-existing generic functions (`lookup_number`, `lookup_region`,
-`lookup_numbers`, `number_to_name`, and `numbers_to_names`) remain geographical
-compatibility interfaces. New code should prefer the explicit `geographic_*` and
-`seismic_*` forms so the FE level is part of the call contract.
+The old generic geographical functions (`lookup_number`, `lookup_region`,
+`lookup_numbers`, `number_to_name`, `numbers_to_names`), matching methods on
+`FlinnEngdahlLookup`, and the `Region` alias from either `feregion` or
+`feregion.types` are **deprecated in 0.7, not removed**. They remain
+functional but issue `DeprecationWarning`; code that treats warnings as errors
+must migrate or explicitly filter the warning. For scalar, matrix, split-vector,
+name conversion, and region-value replacements, use the
+[0.7 migration table](docs/user-guide.md#07-migration-historical-geographical-names).
+There is **no scheduled removal version**. Neither matrix nor split-vector
+lookup, `get_default_lookup()`, nor the GeoJSON `lookup=` parameter is deprecated.
 
 Plural region-number conversion functions accept NumPy-compatible array-like
 values and always return NumPy arrays. A scalar input returns a

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0b1 — 2026-10-21
+
+- Enter **beta maturity** for the accepted 0.7 Tranche-A compatibility deprecations. The five historic geographical root functions, five corresponding `FlinnEngdahlLookup` methods and two `Region` import locations remain usable with suppressible `DeprecationWarning`; canonical geographical/seismic scalar, matrix and split-vector interfaces remain unchanged. No removal date is declared.
+- Carry forward the a4 migration-documentation corrections and the a3 Python 3.11–3.15 support scope without further runtime algorithm, FE data, dependency, deprecation, adapter or scientific-behavior changes. `DEC-083` records the separate beta-maturity decision.
+- Feature-complete beta **does not mean release-validated**: exact b1 hosted CI (including locked dependencies/static/multi-Python and installed ObsPy/source oracle), the maintained release-performance regression gate, any final Python 3.15 verification required by the accepted contract, independent b1 review and the separate FE source-data redistribution decision remain individually assessed. The successful a3 hosted CI is predecessor evidence, not a b1 result. No public release, tag or GitHub publication is claimed.
+
+## 0.7.0a4 — 2026-10-21
+
+- Make active documentation unambiguous that the five old geographical package functions, matching five `FlinnEngdahlLookup` methods and both `Region` import locations have issued deprecation warnings since 0.7, but remain functional with no removal date; teach explicit level-specific scalar, matrix, vector, name and type interfaces instead.
+- Update historic 0.1/0.5 narrative examples to use current canonical APIs while preserving historical introduction dates; distinguish non-deprecated matrix/split-vector, GeoJSON `lookup=` and `get_default_lookup()`.
+- Record separately verified successful hosted CI for the exact a3 commit on 2026-10-21, including its independent ObsPy oracle and one skipped optional live ISC check. Do not transfer a3 verification to this distinct documentation-only a4 candidate or claim release approval.
+- Preserve all runtime implementation, FE data, warning behavior, dependency declarations, and scientific semantics. This candidate is a documentation/metadata release-preparation increment, not another deprecation tranche.
+
 ## 0.7.0a3 — 2026-10-19
 
 - Extend declared and automated CPython compatibility through 3.15 while retaining Python 3.11 as the minimum. Update the lock, tox test and benchmark environments, hosted test matrix, supported-Python ASV profile, compatibility contracts, and regression checks. The lock moves pandas to 3.0.6 and Shapely to 2.2.0 for CPython 3.15 wheel availability.

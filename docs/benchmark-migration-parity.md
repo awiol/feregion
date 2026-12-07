@@ -18,7 +18,7 @@ retained real-run evidence described below in addition to repository tests.
 | Predecessor role | Predecessor surface | Accepted ASV status | Migration result |
 |---|---|---|---|
 | Scalar geographic number | standalone + pytest-benchmark | implemented and measured | Source-table semantic setup verified before timing. |
-| Scalar geographic `Region` | standalone + pytest-benchmark | implemented and measured | Number and name checked against source tables. |
+| Scalar geographical region-value lookup (`GeographicRegion`; historical `Region` alias deprecated in 0.7) | standalone + pytest-benchmark | implemented and measured | Number and name checked against source tables. |
 | Scalar geographic number→name | standalone + pytest-benchmark | implemented and measured | Source-derived number/name oracle retained. |
 | Direct ObsPy scalar baseline | standalone + pytest-benchmark | implemented and measured under verified b2 profile | ObsPy 1.4.2 environment integrity passed and finite scalar timing is retained. |
 | Direct pinned-source scalar baseline | standalone | implemented and measured under verified b2 profile | Independent source comparator retained. |

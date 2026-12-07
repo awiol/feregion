@@ -99,7 +99,9 @@ names rather than uniquely authoritative historical spellings.
 region number from one longitude and latitude.
 
 **REQ-API-002** — The package must provide a scalar function that returns a
-`Region` value with the region number and name.
+`GeographicRegion` value containing the geographical region number and name.
+The historical `Region` spelling remains an identity-preserving deprecated
+compatibility alias under the 0.7 compatibility requirement.
 
 **REQ-API-003** — The region-result class exposed by the historical `Region` alias must be immutable and slotted.
 

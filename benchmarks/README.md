@@ -3,7 +3,7 @@
 These harnesses measure the in-process lookup interfaces:
 
 - scalar region-number lookup;
-- scalar `Region` lookup;
+- scalar geographical region-value lookup (`GeographicRegion`; historical `Region` alias deprecated in 0.7);
 - scalar region-number-to-name conversion;
 - NumPy batch region-number lookup;
 - matrix-versus-public-split batch representation diagnostics;

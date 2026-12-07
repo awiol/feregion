@@ -42,13 +42,47 @@ CLI, pandas, GeoJSON, explicit engines, FE assets and lookup algorithms do not
 change. Compatibility warning tests supplement rather than replace the numerical
 and scientific tests.
 
+### 0.7.0b1 — 2026-10-21
+
+The 0.7 Tranche-A public-interface transition is feature-complete and moves to
+**beta stabilization**. The callable geographical aliases and `Region` name
+remain operational with `DeprecationWarning`, but new usage should use the
+explicit geographical/seismic names and `GeographicRegion` (see the
+[migration guide](user-guide.md#07-migration-historical-geographical-names)).
+Existing matrix input should use the matrix APIs; existing separate longitude
+and latitude arrays should use the split-vector APIs. Neither representation
+is deprecated. GeoJSON custom-engine `lookup=` and `get_default_lookup()` are
+also not deprecated. No API removal version is scheduled.
+
+Beta is a maturity classification, not external release approval. The
+[successful exact a3 CI run](https://github.com/awiol/feregion/actions/runs/39536379732)
+supports the lineage but is not exact b1 verification. b1 still requires
+its own configured checks and the remaining performance and provenance
+release-gate dispositions before any stronger release-validation claim.
+
+### 0.7.0a4 — 2026-10-21
+
+Normalize all current-facing deprecation guidance to prefer explicit geographical
+and seismic APIs, while retaining clearly labeled 0.1/0.5 historical context.
+Clarify that the old five package functions, five engine methods, and both
+`Region` import locations are deprecated but not removed. No deprecation is
+announced for matrix/split-vector APIs, `get_default_lookup()`, or GeoJSON
+`lookup=`. Record verified post-issue CI evidence for the exact a3 commit; a4
+remains a separate documentation candidate and needs its own checks before
+promotion. The lookup implementation, FE data and warning contracts are unchanged.
+
 ### 0.7.0a3 — 2026-10-19
 
 Adds CPython 3.15 to package classifiers, the lock-backed tox test and benchmark
 matrices, hosted test configuration, and compatibility documentation while
 preserving Python 3.11 as the minimum. Local validation used CPython 3.15.0rc2;
 see [the local 0.7 work record](0.7-release-local-work.md) for test and
-interpreter-comparison evidence. Hosted CI has not yet evaluated this branch.
+interpreter-comparison evidence. At local issue, hosted CI had not run. On
+2026-10-21 the exact a3 commit subsequently passed
+[GitHub CI run 39536379732](https://github.com/awiol/feregion/actions/runs/39536379732),
+including Python 3.11–3.15, minimum dependencies, static/package checks and
+independent ObsPy oracle. The optional live ISC check was skipped. This result
+belongs to a3; it does not certify a4 or the final Python 3.15 release.
 Lookup behavior, FE data, and the public runtime API do not change.
 
 ### 0.7.0a2 — 2026-10-19
@@ -234,15 +268,17 @@ seismic = feregion.geographic_numbers_to_seismic_numbers(geographic)
 names = feregion.seismic_numbers_to_names(seismic)
 ```
 
-The pre-existing generic geographical aliases also remain supported:
+For current code, prefer the explicit geographical batch and name APIs:
 
 ```python
-feregion.lookup_numbers(coordinates)
-feregion.numbers_to_names(geographic)
+feregion.lookup_geographic_numbers(coordinates)
+feregion.geographic_numbers_to_names(geographic)
 ```
 
-New code can prefer explicit `geographic_*` and `seismic_*` names when the hierarchy level
-matters, but `0.5` introduces no deprecation warning for the compatibility aliases.
+Historically, 0.5 also retained the generic geographical aliases
+`lookup_numbers()` and `numbers_to_names()` without warnings. Those names
+became deprecated in **0.7**; the modern examples above are equivalent and
+avoid new warnings. The seismic equivalents have their own explicit names.
 
 ### The 0.5 performance story
 
@@ -764,11 +800,15 @@ seismic = feregion.lookup_seismic_region(12.0, 48.0)
 parent = feregion.geographic_to_seismic_number(geographic.number)
 ```
 
-The compatibility names from 0.1 continue to mean geographical regions:
+In current code, request the geographical level explicitly:
 
 ```python
-assert feregion.lookup_number(12.0, 48.0) == feregion.lookup_geographic_number(12.0, 48.0)
+number = feregion.lookup_geographic_number(12.0, 48.0)
 ```
+
+The historical `lookup_number()` alias still denotes the same geographical
+operation, but its use emits `DeprecationWarning` starting in 0.7. This is a
+later compatibility change, not a deprecation introduced by 0.2.
 
 The pandas adapter can select the hierarchy level directly:
 
@@ -857,15 +897,21 @@ is pinned and hash checked; supported Python versions and lower-bound dependenci
 explicit; repository handoff/export, tox/pre-commit, Ruff, packaging verification, and
 benchmark tooling are progressively hardened.
 
-### Core usage introduced in 0.1
+### Core operations introduced in 0.1 — current API examples
+
+The original 0.1 names were `lookup_number`, `lookup_region`, `lookup_numbers`
+and `numbers_to_names`. The examples below express the **same operations with
+the explicit interfaces added later**; these are the preferred forms since
+0.7 deprecated the historical generic names. They are not claims that these
+exact function names already existed in 0.1.
 
 Scalar lookup:
 
 ```python
 import feregion
 
-number = feregion.lookup_number(12.0, 48.0)
-region = feregion.lookup_region(12.0, 48.0)
+number = feregion.lookup_geographic_number(12.0, 48.0)
+region = feregion.lookup_geographic_region(12.0, 48.0)
 ```
 
 Vectorized lookup and name conversion:
@@ -874,8 +920,8 @@ Vectorized lookup and name conversion:
 import numpy as np
 
 coordinates = np.array([[12.0, 48.0], [-60.0, -30.0]])
-numbers = feregion.lookup_numbers(coordinates)
-names = feregion.numbers_to_names(numbers)
+numbers = feregion.lookup_geographic_numbers(coordinates)
+names = feregion.geographic_numbers_to_names(numbers)
 ```
 
 Optional pandas annotation:

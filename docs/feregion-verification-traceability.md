@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Current alpha traceability |
+| Status | Current beta traceability |
 | Current target | `0.7.0` compatibility-name deprecation introduction; matrix and split-vector contracts retained |
 
 The ASV-derived path is the primary benchmark authority; the 0.4 migration is closed.
@@ -10,6 +10,14 @@ The ASV-derived path is the primary benchmark authority; the 0.4 migration is cl
 ## Purpose
 
 This document identifies how each current requirement is assessed. It separates the intended assessment method from the observed release result. The delivery-side verification record is the authority for commands that actually ran, their environment, skips, failures, and limitations. A workflow definition or test path is not itself a passing verification result.
+
+**Observed later evidence for predecessor a3:** [CI run 39536379732](https://github.com/awiol/feregion/actions/runs/39536379732)
+completed successfully on 2026-10-21 for exact commit
+`ac1d7407d7d94c2c766d2a8e4bb3c9c941c9b23b`, covering the hosted
+Python 3.11–3.15 matrix, minimum dependencies, static/packaging checks, ASV
+benchmark contract and independent ObsPy oracle; the optional live ISC check
+was skipped. This observation does not automatically verify the successor
+documentation candidate or establish the separate release-performance gate.
 
 ## Requirement assessment map
 
